@@ -1,0 +1,35 @@
+# Build & dependency outputs
+target/
+node_modules/
+dist/
+build/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Local file uploads
+uploads/
+
+# IDE & editor files
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# Logs & temporary files
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.tmp
+
+# OS generated files
+.DS_Store
+Thumbs.db
+Desktop.ini
