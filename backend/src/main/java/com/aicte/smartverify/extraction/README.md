@@ -1,0 +1,25 @@
+# Extraction Module (Owner: M2)
+
+Extracts raw text, readability signals, and structured fields from uploaded PDF and image documents using Apache PDFBox and Tesseract OCR.
+
+## Packages
+
+`controller` / `service` / `repository` / `entity` / `dto`
+
+## Extraction Pipeline
+
+1. **Inspect Document:** Load the stored file referenced by `documents.storage_key` and inspect its MIME type (`application/pdf`, `image/jpeg`, `image/png`).
+2. **Primary PDF Text Extraction (PDFBox):** For PDFs, extract embedded text using `PDFTextStripper` and record `page_count`.
+3. **OCR Fallback (Tesseract):** For image uploads (`JPG`/`PNG`) or scanned PDFs where extracted text falls below the readability threshold, render PDF pages at 300 DPI via PDFBox `PDFRenderer` and run Tesseract OCR.
+4. **Normalize & Persist (`extracted_data`):** Store `raw_text`, normalized `structured_fields` JSON, `extraction_method` (`PDFBOX`, `TESSERACT`, `HYBRID`), `confidence_score`, and `readable` flag, then update `documents.status` (`EXTRACTED` or `FAILED`).
+
+## Downstream Consumers
+
+- **M3 (Anomaly & AI):** Reads normalized extracted fields and `readable` metadata to run Gemini comparison and cross-document checks.
+- **M4 (Verification & Compliance):** Reads extracted reference numbers, dates, and text alongside ZXing QR results.
+
+## References
+
+- Schema draft: `src/main/resources/db/schema/extracted_data.sql`
+- PDFBox integration notes: [pdfbox-notes.md](../../../../../../../../docs/m2/pdfbox-notes.md)
+- Tesseract OCR setup guide: [tesseract-setup.md](../../../../../../../../docs/m2/tesseract-setup.md)
