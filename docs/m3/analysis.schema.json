@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "findings"
+  ],
+  "properties": {
+    "version": {
+      "const": "1"
+    },
+    "findings": {
+      "type": "array",
+      "maxItems": 3,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "field",
+          "reason",
+          "severity"
+        ],
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "institution_name",
+              "registration_id",
+              "valid_until"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "MISMATCH",
+              "MISSING",
+              "UNREADABLE"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "LOW",
+              "MEDIUM",
+              "HIGH"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
