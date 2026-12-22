@@ -1,0 +1,97 @@
+package com.aicte.smartverify.document;
+
+import com.aicte.smartverify.document.entity.DocumentType;
+import com.aicte.smartverify.document.exception.DocumentValidationException;
+import com.aicte.smartverify.document.service.FileValidationService;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockMultipartFile;
+
+import java.nio.charset.StandardCharsets;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+class FileValidationServiceTest {
+
+    private final FileValidationService validator = new FileValidationService();
+
+    private DocumentType defaultDocType() {
+        return DocumentType.builder()
+                .code("FIRE_NOC")
+                .name("Fire NOC")
+                .allowedMimeTypes("application/pdf,image/jpeg,image/png")
+                .maxSizeBytes(10L * 1024 * 1024)
+                .build();
+    }
+
+    @Test
+    void acceptsValidPdfSignatureAndExtension() {
+        byte[] pdfBytes = "%PDF-1.7\n%sample".getBytes(StandardCharsets.US_ASCII);
+        MockMultipartFile file = new MockMultipartFile("file", "fire_noc.pdf", "application/pdf", pdfBytes);
+
+        FileValidationService.ValidatedFile result = validator.validate(file, defaultDocType());
+
+        assertEquals("application/pdf", result.mimeType());
+        assertEquals(pdfBytes.length, result.fileSizeBytes());
+    }
+
+    @Test
+    void acceptsValidJpegAndPngSignatures() {
+        byte[] jpegBytes = new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0x00, 0x10};
+        MockMultipartFile jpeg = new MockMultipartFile("file", "photo.JPG", "image/jpeg", jpegBytes);
+        assertEquals("image/jpeg", validator.validate(jpeg, defaultDocType()).mimeType());
+
+        byte[] pngBytes = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00};
+        MockMultipartFile png = new MockMultipartFile("file", "scan.png", "image/png", pngBytes);
+        assertEquals("image/png", validator.validate(png, defaultDocType()).mimeType());
+    }
+
+    @Test
+    void rejectsEmptyFileWithBadRequest() {
+        MockMultipartFile empty = new MockMultipartFile("file", "empty.pdf", "application/pdf", new byte[0]);
+
+        DocumentValidationException ex = assertThrows(
+                DocumentValidationException.class,
+                () -> validator.validate(empty, defaultDocType())
+        );
+        assertEquals(400, ex.getStatus().value());
+    }
+
+    @Test
+    void rejectsOversizedFileWith413() {
+        DocumentType smallLimit = defaultDocType();
+        smallLimit.setMaxSizeBytes(8L);
+        byte[] pdfBytes = "%PDF-1.7\ncontent-over-8-bytes".getBytes(StandardCharsets.US_ASCII);
+        MockMultipartFile file = new MockMultipartFile("file", "big.pdf", "application/pdf", pdfBytes);
+
+        DocumentValidationException ex = assertThrows(
+                DocumentValidationException.class,
+                () -> validator.validate(file, smallLimit)
+        );
+        assertEquals(413, ex.getStatus().value());
+    }
+
+    @Test
+    void rejectsSpoofedPdfContentWith415() {
+        byte[] textBytes = "not really a pdf".getBytes(StandardCharsets.UTF_8);
+        MockMultipartFile spoofed = new MockMultipartFile("file", "fake.pdf", "application/pdf", textBytes);
+
+        DocumentValidationException ex = assertThrows(
+                DocumentValidationException.class,
+                () -> validator.validate(spoofed, defaultDocType())
+        );
+        assertEquals(415, ex.getStatus().value());
+    }
+
+    @Test
+    void rejectsMismatchedExtensionWith415() {
+        byte[] pdfBytes = "%PDF-1.7\n%sample".getBytes(StandardCharsets.US_ASCII);
+        MockMultipartFile mismatched = new MockMultipartFile("file", "renamed.png", "image/png", pdfBytes);
+
+        DocumentValidationException ex = assertThrows(
+                DocumentValidationException.class,
+                () -> validator.validate(mismatched, defaultDocType())
+        );
+        assertEquals(415, ex.getStatus().value());
+    }
+}
