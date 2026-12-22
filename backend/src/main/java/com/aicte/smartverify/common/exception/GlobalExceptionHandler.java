@@ -1,6 +1,7 @@
 package com.aicte.smartverify.common.exception;
 
 import com.aicte.smartverify.common.dto.ApiResponse;
+import com.aicte.smartverify.document.exception.DocumentValidationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +23,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleResourceNotFound(ResourceNotFoundException ex) {
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
+                .body(ApiResponse.error(ex.getMessage()));
+    }
+
+    @ExceptionHandler(DocumentValidationException.class)
+    public ResponseEntity<ApiResponse<Void>> handleDocumentValidation(DocumentValidationException ex) {
+        return ResponseEntity
+                .status(ex.getStatus())
                 .body(ApiResponse.error(ex.getMessage()));
     }
 
