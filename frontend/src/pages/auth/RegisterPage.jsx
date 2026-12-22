@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import RoleSelector from '../../components/auth/RoleSelector.jsx';
 import authApi from '../../api/authApi.js';
 import FormField from '../../components/auth/FormField.jsx';
 import { validateRegistration, getFormError } from '../../auth/formValidation.js';
@@ -49,6 +50,7 @@ export default function RegisterPage() {
       <FormField name="email" label="Email address" type="email" autoComplete="username" maxLength={180} required value={values.email} onChange={update} error={errors.email} disabled={pending} />
       <FormField name="password" label="Password" type="password" autoComplete="new-password" required value={values.password} onChange={update} error={errors.password} hint="Use 8-100 characters. Your password is never stored by this frontend." disabled={pending} />
       <FormField name="confirmPassword" label="Confirm password" type="password" autoComplete="new-password" required value={values.confirmPassword} onChange={update} error={errors.confirmPassword} disabled={pending} />
+      <RoleSelector value={values.role} onChange={update} error={errors.role} disabled={pending} />
       <button type="submit" disabled={pending} className="btn btn-primary w-100 mt-2">{pending ? 'Creating account...' : 'Create account'}</button>
     </form>
     <p className="small text-secondary mt-4">Already registered? <Link to="/login" state={{ from: location.state?.from }}>Sign in</Link></p>
