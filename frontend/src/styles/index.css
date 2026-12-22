@@ -70,3 +70,7 @@ h1 { font-size: clamp(1.65rem, 3vw, 2rem); font-weight: 700; letter-spacing: -.0
   .auth-story > p:not(.eyebrow) { margin: 0; }
   .auth-form-panel { padding: 32px 24px; }
 }
+
+.account-summary { display: flex; flex-direction: column; align-items: flex-end; max-width: min(40vw, 240px); }
+.account-name { font-size: .85rem; font-weight: 600; overflow-wrap: anywhere; }
+.account-role { font-size: .62rem; color: #547065; letter-spacing: .08em; }
