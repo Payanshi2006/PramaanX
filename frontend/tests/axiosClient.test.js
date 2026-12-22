@@ -40,3 +40,31 @@ test('retains backend error status and field validation details', async () => {
     return true;
   });
 });
+
+
+test('public login never sends an existing token or triggers global logout', async () => {
+  let signedOut = false;
+  const client = createApiClient({ getToken: () => 'old-token', onUnauthorized: () => { signedOut = true; } });
+  client.defaults.adapter = async (config) => {
+    assert.equal(config.headers.get('Authorization'), undefined);
+    throw new AxiosError('Unauthorized', 'ERR_BAD_REQUEST', config, null, { status: 401 });
+  };
+  await assert.rejects(client.post('/auth/login', {}, { skipAuth: true }));
+  assert.equal(signedOut, false);
+});
+
+test('protected 401 invalidates only the matching session, while 403 does not', async () => {
+  let count = 0;
+  let token = 'first-token';
+  const client = createApiClient({ getToken: () => token, onUnauthorized: () => { count += 1; } });
+  client.defaults.adapter = async (config) => {
+    const status = config.url === '/forbidden' ? 403 : 401;
+    if (config.url === '/stale') token = 'new-token';
+    throw new AxiosError('Rejected', 'ERR_BAD_REQUEST', config, null, { status });
+  };
+  await assert.rejects(client.get('/auth/me'));
+  assert.equal(count, 1);
+  await assert.rejects(client.get('/forbidden'));
+  await assert.rejects(client.get('/stale'));
+  assert.equal(count, 1);
+});

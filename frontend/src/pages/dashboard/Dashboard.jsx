@@ -1,3 +1,5 @@
+import useAuth from '../../hooks/useAuth.js';
+import { dashboardRoles } from '../../config/dashboardRoles.js';
 import { Link } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
@@ -7,13 +9,15 @@ const sampleData = [
 ];
 
 export default function Dashboard() {
+  const { user } = useAuth();
+  const workspace = dashboardRoles[user.role];
   return <section aria-labelledby="page-title">
-    <p className="eyebrow">INSTITUTION WORKSPACE</p>
+    <p className="eyebrow">{workspace.eyebrow}</p>
     <div className="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
-      <div><h1 id="page-title">Verification overview</h1><p className="text-secondary mb-0">A clearer view of your institutional documents.</p></div>
-      <Link className="btn btn-primary" to="/documents">View documents <span aria-hidden="true">&rarr;</span></Link>
+      <div><h1 id="page-title">{workspace.title}</h1><p className="text-secondary mb-0">{workspace.description}</p></div>
+      <div className="d-flex flex-wrap gap-2">{workspace.actions.map((action, index) => <Link key={action.to} className={`btn ${index === 0 ? 'btn-primary' : 'btn-outline-secondary'}`} to={action.to}>{action.label} <span aria-hidden="true">&rarr;</span></Link>)}</div>
     </div>
-    <div className="alert alert-info small" role="note">Day 1 preview: the figures below are sample data, not live institutional records.</div>
+    <div className="alert alert-info small" role="note">Dashboard preview: the figures below are sample data. Live metrics will be connected in the integration phase.</div>
     <div className="row g-3 mb-4">
       {sampleData.map(({ name, count }) => <div key={name} className="col-6 col-xl-3"><div className="surface p-4 h-100"><p className="text-secondary small mb-2">{name} <span className="sample-label">Sample</span></p><span className="stat-value">{count}</span></div></div>)}
     </div>
