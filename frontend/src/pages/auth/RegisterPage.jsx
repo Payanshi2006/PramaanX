@@ -48,7 +48,7 @@ export default function RegisterPage() {
     <form noValidate onSubmit={submit} aria-busy={pending}>
       <FormField name="fullName" label="Full name" autoComplete="name" maxLength={120} required value={values.fullName} onChange={update} error={errors.fullName} disabled={pending} />
       <FormField name="email" label="Email address" type="email" autoComplete="username" maxLength={180} required value={values.email} onChange={update} error={errors.email} disabled={pending} />
-      <FormField name="password" label="Password" type="password" autoComplete="new-password" required value={values.password} onChange={update} error={errors.password} hint="Use 8-100 characters. Your password is never stored by this frontend." disabled={pending} />
+      <FormField name="password" label="Password" type="password" autoComplete="new-password" required value={values.password} onChange={update} error={errors.password} hint="Use 8-100 characters." disabled={pending} />
       <FormField name="confirmPassword" label="Confirm password" type="password" autoComplete="new-password" required value={values.confirmPassword} onChange={update} error={errors.confirmPassword} disabled={pending} />
       <RoleSelector value={values.role} onChange={update} error={errors.role} disabled={pending} />
       <button type="submit" disabled={pending} className="btn btn-primary w-100 mt-2">{pending ? 'Creating account...' : 'Create account'}</button>

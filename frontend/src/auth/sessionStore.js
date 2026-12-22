@@ -18,11 +18,18 @@ export function createSession({ token, tokenType, expiresInMs }, now = Date.now(
 // Persist only the token and its deadline. User/role always comes from the API.
 export function createSessionStore(storage) {
   let memory = null;
+  let persistenceAvailable = Boolean(storage);
   return {
     read() {
-      try {
-        if (storage) memory = JSON.parse(storage.getItem(SESSION_KEY) || 'null');
-      } catch { /* A blocked storage API falls back to this tab's memory. */ }
+      if (persistenceAvailable) {
+        let stored;
+        try { stored = storage.getItem(SESSION_KEY); }
+        catch { persistenceAvailable = false; }
+        if (persistenceAvailable) {
+          try { memory = JSON.parse(stored || 'null'); }
+          catch { memory = null; }
+        }
+      }
       if (!validSession(memory)) {
         this.clear();
         return null;
@@ -32,7 +39,13 @@ export function createSessionStore(storage) {
     save(session) {
       if (!validSession(session)) throw new Error('Cannot save an expired or invalid session.');
       memory = { token: session.token, expiresAt: session.expiresAt };
-      try { storage?.setItem(SESSION_KEY, JSON.stringify(memory)); } catch { /* Memory-only session. */ }
+      if (persistenceAvailable) {
+        try { storage.setItem(SESSION_KEY, JSON.stringify(memory)); }
+        catch {
+          persistenceAvailable = false;
+          try { storage.removeItem(SESSION_KEY); } catch { /* Storage may be blocked. */ }
+        }
+      }
     },
     clear() {
       memory = null;

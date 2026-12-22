@@ -46,3 +46,24 @@ test('keeps authentication usable in memory when browser storage is blocked', ()
   store.clear();
   assert.equal(store.read(), null);
 });
+
+test('does not reuse a previous in-memory session after stored data becomes corrupt', () => {
+  const saved = storage();
+  const store = createSessionStore(saved);
+  store.save({ token: 'previous', expiresAt: Date.now() + 60000 });
+  saved.setItem(SESSION_KEY, 'corrupt');
+  assert.equal(store.read(), null);
+});
+
+test('a failed storage write cannot overwrite the new memory session with an older saved token', () => {
+  const old = { token: 'old-token', expiresAt: Date.now() + 60000 };
+  const limited = {
+    getItem: () => JSON.stringify(old),
+    setItem: () => { throw new Error('Quota exceeded'); },
+    removeItem: () => {},
+  };
+  const store = createSessionStore(limited);
+  const current = { token: 'current-token', expiresAt: Date.now() + 60000 };
+  store.save(current);
+  assert.deepEqual(store.read(), current);
+});

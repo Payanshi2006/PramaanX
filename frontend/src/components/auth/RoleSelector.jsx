@@ -6,6 +6,6 @@ export default function RoleSelector({ value, onChange, error, disabled }) {
       <option value="INSTITUTION">Institution</option>
     </select>
     {error && <div id="role-error" className="invalid-feedback">{error}</div>}
-    <div id="role-hint" className="form-text">Only Institution accounts can self-register. Officer and Admin accounts are provisioned by the team.</div>
+    <div id="role-hint" className="form-text">Only Institution accounts can self-register. For Officer or Admin access, contact your administrator.</div>
   </div>;
 }
