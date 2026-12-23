@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { getResourceError } from '../../api/resourceData.js';
 import FormField from '../../components/auth/FormField.jsx';
 
 const fields = [
@@ -26,7 +27,11 @@ export default function InstitutionForm({ institution, onSave }) {
     setPending(true);
     setMessage('');
     try { await onSave(values); }
-    catch { setMessage('The institution could not be saved. Please try again.'); }
+    catch (error) {
+      const failure = getResourceError(error, fields.map(([name]) => name));
+      setMessage(failure.message);
+      setErrors(failure.fields);
+    }
     finally { setPending(false); }
   }
 
