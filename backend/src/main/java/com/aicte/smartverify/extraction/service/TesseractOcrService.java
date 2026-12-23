@@ -1,0 +1,45 @@
+package com.aicte.smartverify.extraction.service;
+
+import lombok.extern.slf4j.Slf4j;
+import net.sourceforge.tess4j.Tesseract;
+import net.sourceforge.tess4j.TesseractException;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import java.awt.image.BufferedImage;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+@Slf4j
+@Service
+public class TesseractOcrService {
+
+    private final String tessdataPath;
+    private final String language;
+
+    public TesseractOcrService(@Value("${app.ocr.tessdata-path:}") String tessdataPath,
+                               @Value("${app.ocr.language:eng}") String language) {
+        this.tessdataPath = tessdataPath;
+        this.language = language;
+    }
+
+    public String recognize(BufferedImage image) {
+        // A missing language file can crash the native library, so check first.
+        if (!tessdataPath.isBlank()
+                && !Files.exists(Path.of(tessdataPath, language + ".traineddata"))) {
+            throw new ExtractionException("OCR language data is not installed");
+        }
+        try {
+            // Tesseract instances are not thread safe: use one per call.
+            Tesseract tesseract = new Tesseract();
+            if (!tessdataPath.isBlank()) {
+                tesseract.setDatapath(tessdataPath);
+            }
+            tesseract.setLanguage(language);
+            return tesseract.doOCR(image).strip();
+        } catch (TesseractException | UnsatisfiedLinkError | NoClassDefFoundError ex) {
+            log.error("Tesseract OCR failed", ex);
+            throw new ExtractionException("OCR failed; check the Tesseract installation", ex);
+        }
+    }
+}
