@@ -15,7 +15,14 @@ public class GeminiAnalysisService {
         this.repository = repository;
     }
 
-    public AiAnalysis analyze(long documentVersionId, Map<String, GeminiInput> fields) {
+    public record Output(AiAnalysis.Status status, String resultJson, String errorCode) {
+        @com.fasterxml.jackson.annotation.JsonProperty("advisory")
+        public boolean advisory() {
+            return true;
+        }
+    }
+
+    public Output analyze(long documentVersionId, Map<String, GeminiInput> fields) {
         var result = comparison.run(fields);
         var analysis = new AiAnalysis();
         analysis.setDocumentVersionId(documentVersionId);
@@ -24,6 +31,7 @@ public class GeminiAnalysisService {
         analysis.setRunStatus(result.error() == null ? AiAnalysis.Status.SUCCEEDED : AiAnalysis.Status.FAILED);
         analysis.setResultJson(result.json());
         analysis.setErrorCode(result.error());
-        return repository.save(analysis);
+        repository.save(analysis);
+        return new Output(analysis.getRunStatus(), result.json(), result.error());
     }
 }
