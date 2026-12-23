@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -19,8 +20,10 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.List;
+import java.util.Map;
 
-/** Endpoints to trigger document verification checks. */
+/** Endpoints to trigger document verification and view history. */
 @RestController
 @RequestMapping("/api/verification")
 @RequiredArgsConstructor
@@ -50,5 +53,26 @@ public class VerificationController {
                 file.getContentType(), file.getBytes(), referenceNumber, null);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("Verification check recorded", result));
+    }
+
+    @GetMapping("/{documentId}/history")
+    @PreAuthorize("hasAnyRole('ADMIN','OFFICER','INSTITUTION')")
+    public ResponseEntity<ApiResponse<List<VerificationRecordResponse>>> getHistory(
+            @PathVariable("documentId") Long documentId) {
+        return ResponseEntity.ok(ApiResponse.success(verificationService.getHistory(documentId)));
+    }
+
+    @GetMapping("/{documentId}/latest")
+    @PreAuthorize("hasAnyRole('ADMIN','OFFICER','INSTITUTION')")
+    public ResponseEntity<ApiResponse<VerificationRecordResponse>> getLatest(
+            @PathVariable("documentId") Long documentId) {
+        return ResponseEntity.ok(ApiResponse.success(verificationService.getLatest(documentId)));
+    }
+
+    @GetMapping("/applications/{applicationId}/summary")
+    @PreAuthorize("hasAnyRole('ADMIN','OFFICER')")
+    public ResponseEntity<ApiResponse<Map<String, Long>>> getApplicationSummary(
+            @PathVariable("applicationId") Long applicationId) {
+        return ResponseEntity.ok(ApiResponse.success(verificationService.getApplicationSummary(applicationId)));
     }
 }
