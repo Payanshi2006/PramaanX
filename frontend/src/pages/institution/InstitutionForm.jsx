@@ -1,3 +1,4 @@
+import { validateInstitution } from '../../utils/workspaceValidation.js';
 import { useState } from 'react';
 import { getResourceError } from '../../api/resourceData.js';
 import FormField from '../../components/auth/FormField.jsx';
@@ -24,8 +25,14 @@ export default function InstitutionForm({ institution, onSave }) {
   async function submit(event) {
     event.preventDefault();
     if (pending || !onSave) return;
-    setPending(true);
     setMessage('');
+    const nextErrors = validateInstitution(values);
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) {
+      event.currentTarget.elements.namedItem(Object.keys(nextErrors)[0])?.focus();
+      return;
+    }
+    setPending(true);
     try { await onSave(values); }
     catch (error) {
       const failure = getResourceError(error, fields.map(([name]) => name));

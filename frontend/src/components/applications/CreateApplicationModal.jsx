@@ -1,3 +1,4 @@
+import { validateApplication } from '../../utils/workspaceValidation.js';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import institutionApi from '../../api/institutionApi.js';
@@ -33,8 +34,14 @@ export default function CreateApplicationModal({ onClose, onCreate }) {
   async function submit(event) {
     event.preventDefault();
     if (pending || !onCreate) return;
-    setPending(true);
     setMessage('');
+    const nextErrors = validateApplication(values, institutions.data || []);
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) {
+      event.currentTarget.elements.namedItem(Object.keys(nextErrors)[0])?.focus();
+      return;
+    }
+    setPending(true);
     try { await onCreate(values); }
     catch (error) {
       const failure = getResourceError(error, ['title', 'institutionId', 'academicYear', 'description']);
