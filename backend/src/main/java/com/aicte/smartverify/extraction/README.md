@@ -23,3 +23,18 @@ Extracts raw text, readability signals, and structured fields from uploaded PDF 
 - Schema draft: `src/main/resources/db/schema/extracted_data.sql`
 - PDFBox integration notes: [pdfbox-notes.md](../../../../../../../../docs/m2/pdfbox-notes.md)
 - Tesseract OCR setup guide: [tesseract-setup.md](../../../../../../../../docs/m2/tesseract-setup.md)
+
+## Running OCR locally
+
+Install Tesseract (see `docs/m2/tesseract-setup.md`) and set `TESSDATA_PREFIX` to the folder that contains `eng.traineddata`.
+
+## Endpoints (JWT required)
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/api/documents/{id}/extract` | Extract and save raw text |
+| GET | `/api/applications/{id}/documents` | List documents of an application |
+| GET | `/api/documents/{id}/download` | Download the file |
+| GET | `/api/documents/{id}/preview` | Open the file inline |
+
+ADMIN and OFFICER can access every document; other users only the ones they uploaded.
