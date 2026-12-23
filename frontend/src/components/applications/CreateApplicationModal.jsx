@@ -31,6 +31,24 @@ export default function CreateApplicationModal({ onClose, onCreate }) {
     setMessage('');
   }
 
+  function keepFocusInside(event) {
+    if (event.key !== 'Tab') return;
+    const focusable = [...event.currentTarget.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled)')]
+      .filter((element) => element.getClientRects().length > 0);
+    const first = focusable[0];
+    const last = focusable.at(-1);
+    if (!first) {
+      event.preventDefault();
+      event.currentTarget.focus();
+    } else if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
   async function submit(event) {
     event.preventDefault();
     if (pending || !onCreate) return;
@@ -50,7 +68,7 @@ export default function CreateApplicationModal({ onClose, onCreate }) {
     } finally { setPending(false); }
   }
 
-  return <dialog ref={dialog} className="application-dialog" aria-labelledby="create-application-title" aria-describedby="create-application-help" onCancel={(event) => { event.preventDefault(); if (!pending) onClose(); }}>
+  return <dialog ref={dialog} tabIndex={-1} onKeyDown={keepFocusInside} className="application-dialog" aria-labelledby="create-application-title" aria-describedby="create-application-help" onCancel={(event) => { event.preventDefault(); if (!pending) onClose(); }}>
     <div className="d-flex justify-content-between align-items-start gap-3 mb-2"><h2 id="create-application-title" className="h4 mb-0">Create application</h2><button type="button" className="btn-close" aria-label="Close create application" disabled={pending} onClick={onClose} /></div>
     <p className="text-secondary small mb-4" id="create-application-help">Prepare a draft for an institution. You can add documents in the next step.</p>
     {institutions.status === 'loading' ? <StatePanel title="Loading institutions" message="Getting available institutions..." loading />

@@ -1,3 +1,4 @@
+import StatusBadge from '../../components/StatusBadge.jsx';
 import { useCallback } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import applicationApi from '../../api/applicationApi.js';
@@ -19,7 +20,7 @@ export default function ApplicationDetailPage() {
 
   return <section aria-labelledby="page-title">
     {back}<p className="eyebrow mt-4">APPLICATION #{application.id}</p>
-    <div className="d-flex flex-wrap align-items-center gap-3 mb-3"><h1 id="page-title" className="mb-0">{application.title}</h1><span>{application.status || 'Unknown'}</span></div>
+    <div className="d-flex flex-wrap align-items-center gap-3 mb-3"><h1 id="page-title" className="mb-0">{application.title}</h1><StatusBadge status={application.status} /></div>
     {location.state?.created && <div className="alert alert-success" role="status">Application draft created.</div>}
     <div className="surface p-4 mb-4"><h2 className="h5 mb-3">Application overview</h2>
       <dl className="row application-metadata mb-0">

@@ -2,7 +2,7 @@ export const dashboardRoles = {
   INSTITUTION: {
     eyebrow: 'INSTITUTION WORKSPACE', title: 'Institution dashboard',
     description: 'Prepare your documents and follow the progress of your applications.',
-    actions: [{ to: '/documents', label: 'View documents' }, { to: '/reports', label: 'View reports' }],
+    actions: [{ to: '/applications', label: 'View applications' }, { to: '/institution', label: 'Institution profile' }],
   },
   OFFICER: {
     eyebrow: 'REVIEW WORKSPACE', title: 'Officer dashboard',

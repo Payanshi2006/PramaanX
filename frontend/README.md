@@ -110,3 +110,33 @@ preview need that origin allowed in CORS. Use the 5173 dev server for integratio
 
 Automated unit tests use isolated adapters/storage. Browser acceptance can also be
 run with controlled API fixtures; those checks do not replace a live MySQL/backend run.
+
+
+## M5 Day 3: institution and applications
+
+Protected routes `/institution`, `/applications` and `/applications/:applicationId`
+provide institution profile creation/editing, an application list, combined search
+and status filters, shareable URL state, ten-row client pagination, draft creation
+and a metadata detail shell. The Institution dashboard links directly to these
+screens. Known application statuses use a shared text-and-color StatusBadge;
+unknown statuses remain readable and neutral.
+
+The native create dialog traps focus, supports Escape/Cancel while idle, restores
+focus when closed, and prevents duplicate submissions while saving. Forms validate
+locally and preserve values with server field errors. Data loads are cancelled on
+navigation, and old responses cannot replace newer screens. Empty, offline, 403,
+404, loading and retry states are explicit. Lists and dialogs work on mobile;
+wide tables scroll inside their own labeled keyboard-focusable region.
+
+Important integration status: Institution/Application controllers are absent in
+the inspected backend baseline. Institution requests follow the shared contract;
+application fields/routes are a **proposal to confirm with M1**, documented in
+[Day 3 API handoff](docs/day3-api-handoff.md). Actual persistence needs those real
+endpoints. The frontend never substitutes sample applications or a fake save.
+No backend modules, schema, auth policy or dependencies are changed by this work.
+
+Day 3 acceptance: check institution add/edit and 400 field errors; combine list
+search/status then refresh and open/back from details; create a valid draft and
+confirm the server's ID/status; test empty institutions, missing applications,
+offline retry, duplicate-click protection, dialog focus/Escape and mobile tables.
+Document/extraction/verification tabs are deliberately pending later integration.

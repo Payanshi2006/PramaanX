@@ -4,6 +4,9 @@ import AppLayout from './components/AppLayout.jsx';
 import AuthLayout from './components/auth/AuthLayout.jsx';
 import ProtectedRoute from './components/auth/ProtectedRoute.jsx';
 import PublicRoute from './components/auth/PublicRoute.jsx';
+import InstitutionPage from './pages/institution/InstitutionPage.jsx';
+import ApplicationListPage from './pages/applications/ApplicationListPage.jsx';
+import ApplicationDetailPage from './pages/applications/ApplicationDetailPage.jsx';
 import Documents from './pages/documents/Documents.jsx';
 import Verification from './pages/verification/Verification.jsx';
 import Compliance from './pages/compliance/Compliance.jsx';
@@ -25,6 +28,9 @@ export default function App() {
     <Route element={<ProtectedRoute />}>
       <Route element={<AppLayout />}>
         <Route index element={<Suspense fallback={<p role="status">Loading dashboard...</p>}><Dashboard /></Suspense>} />
+        <Route path="institution" element={<InstitutionPage />} />
+        <Route path="applications" element={<ApplicationListPage />} />
+        <Route path="applications/:applicationId" element={<ApplicationDetailPage />} />
         <Route path="documents" element={<Documents />} />
         <Route path="verification" element={<Verification />} />
         <Route path="compliance" element={<Compliance />} />
