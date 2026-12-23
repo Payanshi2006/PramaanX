@@ -186,3 +186,12 @@ All endpoints under `/api/institutions` require a valid Bearer JWT.
 ## Versioning & Changes
 
 Update this document in the same PR whenever an endpoint path, request/response field, role requirement, or status code changes.
+
+
+## Day 3 frontend integration proposal
+
+M5's institution/application screens use the existing institution routes above.
+Application endpoints and DTOs are proposed in the
+[M5 Day 3 handoff](../frontend/docs/day3-api-handoff.md). Institution/Application
+controllers are pending at the inspected baseline; coordinate implementation with M1.
+Do not treat the proposed application request/response as an already shipped API.

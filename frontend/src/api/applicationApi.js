@@ -9,6 +9,13 @@ function application(data) {
 
 export function createApplicationApi(client = axiosClient) {
   return {
+    async create(values) {
+      const payload = {
+        title: values.title.trim(), institutionId: recordId(values.institutionId),
+        academicYear: values.academicYear.trim(), description: values.description?.trim() || '',
+      };
+      return application(unwrapResource(await client.post('/applications', payload)));
+    },
     async list({ signal } = {}) { return unwrapList(await client.get('/applications', { signal })).map(application); },
     async get(id, { signal } = {}) { return application(unwrapResource(await client.get(`/applications/${recordId(id)}`, { signal }))); },
   };
