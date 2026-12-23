@@ -65,4 +65,19 @@ class GeminiAnalysisServiceTest {
         verify(repository).save(argThat(row -> row.getRunStatus() == AiAnalysis.Status.FAILED
                 && "TIMEOUT".equals(row.getErrorCode())));
     }
+
+    @Test
+    void rejectsMalformedOrInconsistentResponses() throws Exception {
+        for (String bad : List.of("{", envelope("{"), envelope(VALID + "{}"),
+                envelope(VALID.replace("HIGH", "LOW")),
+                envelope(VALID.replace("{", "{\"extra\":1,")),
+                envelope(VALID.replace("\"version\"", "\"version\":\"1\",\"version\"")),
+                envelope("{\"version\":\"1\",\"findings\":[]}"))) {
+            when(client.generate(any(), anyString())).thenReturn(bad);
+            var output = service.analyze(7, fields);
+            assertEquals(AiAnalysis.Status.FAILED, output.status());
+            assertEquals("INVALID_RESPONSE", output.errorCode());
+            assertNull(output.resultJson());
+        }
+    }
 }
