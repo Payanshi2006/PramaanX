@@ -32,4 +32,11 @@ public class AnomalyController {
         requireReviewer(auth);
         return ApiResponse.success(workflow.list(applicationId));
     }
+
+    @PostMapping("/anomalies/{id}/review")
+    public ApiResponse<AnomalyWorkflow.Item> review(@PathVariable long id,
+            @RequestBody AnomalyWorkflow.Decision decision, Authentication auth) {
+        requireReviewer(auth);
+        return ApiResponse.success(workflow.review(id, decision, auth.getName()));
+    }
 }
