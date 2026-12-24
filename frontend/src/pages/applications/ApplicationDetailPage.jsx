@@ -1,3 +1,5 @@
+import AnomalyList from './AnomalyList.jsx';
+import useAuth from '../../hooks/useAuth.js';
 import StatusBadge from '../../components/StatusBadge.jsx';
 import { useCallback } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
@@ -9,6 +11,7 @@ import StatePanel from '../../components/StatePanel.jsx';
 
 export default function ApplicationDetailPage() {
   const { applicationId } = useParams();
+  const { user } = useAuth();
   const location = useLocation();
   const load = useCallback((signal) => applicationApi.get(applicationId, { signal }), [applicationId]);
   const result = useResource(load);
@@ -31,6 +34,7 @@ export default function ApplicationDetailPage() {
         <div className="col-12"><dt>Description</dt><dd className="application-description">{application.description || 'No description provided.'}</dd></div>
       </dl>
     </div>
+    {['ADMIN', 'OFFICER'].includes(user.role) && <AnomalyList key={application.id} id={application.id} />}
     <div className="row g-3">{[
       ['Documents', 'Document upload and preview will be connected here.'],
       ['Extracted fields', 'Extracted data and correction tools will be connected here.'],

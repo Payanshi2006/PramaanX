@@ -1,0 +1,77 @@
+package com.aicte.smartverify.anomaly.service;
+
+import com.aicte.smartverify.anomaly.entity.*;
+import com.aicte.smartverify.anomaly.repository.*;
+import com.aicte.smartverify.application.entity.Application;
+import com.aicte.smartverify.common.exception.ResourceNotFoundException;
+import com.aicte.smartverify.document.entity.DocumentStatus;
+import com.aicte.smartverify.document.repository.*;
+import com.aicte.smartverify.extraction.entity.ExtractionStatus;
+import com.aicte.smartverify.extraction.repository.ExtractedDataRepository;
+import jakarta.persistence.*;
+import java.util.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class CrossDocumentService {
+    private final EntityManager em;
+    private final DocumentRepository documents;
+    private final DocumentVersionRepository versions;
+    private final ExtractedDataRepository extractions;
+    private final DocumentComparisonRepository comparisons;
+    private final AnomalyRepository anomalies;
+
+    public record Summary(int documentsChecked, int skipped, int pairsChecked, int newFindings) {}
+    private record Source(long id, Map<String, String> fields) {}
+
+    @Transactional
+    public Summary analyze(long applicationId) {
+        if (em.find(Application.class, applicationId, LockModeType.PESSIMISTIC_WRITE) == null)
+            throw new ResourceNotFoundException("Application not found");
+        var sources = new ArrayList<Source>();
+        var active = documents.findByApplicationIdOrderByCreatedAtDesc(applicationId).stream()
+                .filter(doc -> doc.getStatus() != DocumentStatus.ARCHIVED).toList();
+        for (var doc : active) {
+            var version = versions.findByDocumentIdAndVersionNumber(doc.getId(), doc.getCurrentVersion());
+            if (version.isEmpty()) continue;
+            Long id = version.get().getId();
+            extractions.findFirstByDocumentIdOrderByCreatedAtDescIdDesc(doc.getId())
+                    .filter(row -> id.equals(row.getDocumentVersionId()) && row.isReadable()
+                            && row.getExtractionStatus() == ExtractionStatus.COMPLETED)
+                    .map(row -> FieldRules.extract(row.getRawText()))
+                    .filter(fields -> !fields.isEmpty())
+                    .ifPresent(fields -> sources.add(new Source(id, fields)));
+        }
+        sources.sort(Comparator.comparingLong(Source::id));
+        int added = 0;
+        for (int i = 0; i < sources.size(); i++) {
+            for (int j = i + 1; j < sources.size(); j++) {
+                added += compare(sources.get(i), sources.get(j));
+            }
+        }
+        int n = sources.size();
+        return new Summary(n, active.size() - n, n * (n - 1) / 2, added);
+    }
+
+    private int compare(Source left, Source right) {
+        var method = DocumentComparison.Method.FIELDS;
+        String rule = "fields-v1";
+        if (comparisons.findByLeftVersionIdAndRightVersionIdAndMethodAndRuleVersion(
+                left.id(), right.id(), method, rule).isPresent()) return 0;
+        var pair = new DocumentComparison();
+        pair.setLeftVersionId(left.id());
+        pair.setRightVersionId(right.id());
+        pair.setMethod(method);
+        pair.setRuleVersion(rule);
+        var findings = FieldRules.compare(pair, left.fields(), right.fields());
+        pair.setOutcome(findings.isEmpty() ? DocumentComparison.Outcome.MATCH
+                : findings.stream().anyMatch(f -> f.getAnomalyType().equals("MISMATCH"))
+                ? DocumentComparison.Outcome.DIFFERENT : DocumentComparison.Outcome.INCONCLUSIVE);
+        comparisons.save(pair);
+        anomalies.saveAll(findings);
+        return findings.size();
+    }
+}
