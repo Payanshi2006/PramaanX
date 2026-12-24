@@ -24,4 +24,12 @@ public class AnomalyController {
         requireReviewer(auth);
         return ApiResponse.success(service.analyze(applicationId));
     }
+
+    private final AnomalyWorkflow workflow;
+
+    @GetMapping("/anomalies/{applicationId}")
+    public ApiResponse<java.util.List<AnomalyWorkflow.Item>> list(@PathVariable long applicationId, Authentication auth) {
+        requireReviewer(auth);
+        return ApiResponse.success(workflow.list(applicationId));
+    }
 }
