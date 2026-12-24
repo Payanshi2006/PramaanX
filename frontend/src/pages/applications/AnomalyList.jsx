@@ -7,13 +7,10 @@ const transitions = { OPEN: ['IN_REVIEW'], IN_REVIEW: ['CONFIRMED', 'DISMISSED']
 const labels = { IN_REVIEW: 'Start review', CONFIRMED: 'Confirm', DISMISSED: 'Dismiss', RESOLVED: 'Resolve' };
 
 function Evidence({ value }) {
-  try {
-    const e = JSON.parse(value);
-    if (e.leftVersionId && e.rightVersionId) {
-      return <p className="small text-secondary">Version #{e.leftVersionId} ({e.left}) vs #{e.rightVersionId} ({e.right})</p>;
-    }
-  } catch { return null; }
-  return null;
+  let e;
+  try { e = JSON.parse(value); } catch { return null; }
+  if (!e?.leftVersionId || !e.rightVersionId) return null;
+  return <p className="small text-secondary">Version #{e.leftVersionId} ({e.left}) vs #{e.rightVersionId} ({e.right})</p>;
 }
 
 export default function AnomalyList({ id }) {
