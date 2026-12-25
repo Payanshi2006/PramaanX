@@ -16,10 +16,10 @@ public class AnomalyWorkflow {
     private final EntityManager em;
 
     public record Item(Long id, String field, String type, AnomalySeverity severity,
-                       AnomalyStatus status, String evidence) {
+                       AnomalyStatus status, String evidence, boolean advisory) {
         static Item from(Anomaly row) {
             return new Item(row.getId(), row.getFieldName(), row.getAnomalyType(), row.getSeverity(),
-                    row.getStatus(), row.getEvidence());
+                    row.getStatus(), row.getEvidence(), row.getAnalysis() != null);
         }
     }
 

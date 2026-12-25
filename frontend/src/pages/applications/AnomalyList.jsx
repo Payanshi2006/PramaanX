@@ -13,6 +13,10 @@ function Evidence({ value }) {
   return <p className="small text-secondary">Version #{e.leftVersionId} ({e.left}) vs #{e.rightVersionId} ({e.right})</p>;
 }
 
+function Advisory({ row }) {
+  return row.advisory ? <span className="badge text-bg-info">Advisory AI</span> : null;
+}
+
 function ReviewModal({ row, busy, error, onClose, onSubmit }) {
   const [comment, setComment] = useState('');
   const dialog = useRef(null);
@@ -31,7 +35,7 @@ function ReviewModal({ row, busy, error, onClose, onSubmit }) {
       onSubmit('/anomalies/' + row.id + '/review', { reason, status: fields.get('status') });
     }}>
       <h2 id="review-title" className="h5">Review finding #{row.id}</h2>
-      <p>{row.field?.replaceAll('_', ' ')} · {row.type.replaceAll('_', ' ')}</p>
+      <p><Advisory row={row} /> {row.field?.replaceAll('_', ' ')} · {row.type.replaceAll('_', ' ')}</p>
       <Evidence value={row.evidence} />
       <label className="form-label" htmlFor="decision">Decision</label>
       <select name="status" id="decision" className="form-select mb-3" required>
@@ -67,7 +71,8 @@ export default function AnomalyList({ id }) {
       const data = unwrapResource(await client.post(path, body, { timeout: body ? 15000 : 90000 }));
       setSummary(body ? 'Review saved.' :
         data.pairsChecked + ' document pairs checked, ' + data.newFindings + ' new findings, ' +
-        data.skipped + ' documents skipped.' + (data.pairsChecked ? '' : ' Two readable extractions with labeled fields are required.'));
+        data.skipped + ' documents skipped.' +
+        (data.aiFailures ? ' Advisory AI unavailable for ' + data.aiFailures + ' checks. Local findings saved.' : '') + (data.pairsChecked ? '' : ' Two readable extractions with labeled fields are required.'));
       setSelected(null);
       result.retry();
     } catch (err) {
@@ -92,6 +97,7 @@ export default function AnomalyList({ id }) {
     {result.data?.map(row => <article key={row.id} className="border-top py-3">
       <div className="d-flex flex-wrap gap-2 align-items-center mb-2">
         <span className={'badge text-bg-' + ({ HIGH: 'danger', MEDIUM: 'warning', LOW: 'secondary' }[row.severity])}>{row.severity}</span>
+        <Advisory row={row} />
         <strong>{row.field?.replaceAll('_', ' ')} · {row.type.replaceAll('_', ' ')}</strong>
         <span className="ms-auto small">{row.status.replaceAll('_', ' ')}</span>
       </div>
