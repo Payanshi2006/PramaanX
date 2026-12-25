@@ -8,15 +8,15 @@ final class FieldRules {
         var fields = new LinkedHashMap<String, String>();
         if (text == null) return fields;
         for (String line : text.lines().toList()) {
-            String[] parts = line.split("[:=]", 2);
+            String[] parts = line.split("[:=：]|\\s+[-–]\\s+", 2);
             if (parts.length != 2) continue;
             String key = switch (InstitutionNames.normalize(parts[0].replace('_', ' '))) {
-                case "institution name", "name of institution", "institute name" -> "institution_name";
+                case "college name", "name of the institution", "institution name", "name of institution", "institute name" -> "institution_name";
                 case "address", "institution address" -> "address";
                 case "valid until", "valid till", "expiry date", "valid to" -> "valid_until";
                 case "issue date", "date of issue", "issued on" -> "issue_date";
                 case "certificate id", "certificate number", "certificate no.", "certificate no" -> "certificate_id";
-                case "registration id", "registration number" -> "registration_id";
+                case "registration no.", "registration no", "registration id", "registration number" -> "registration_id";
                 default -> null;
             };
             if (key != null) fields.putIfAbsent(key, parts[1].strip());

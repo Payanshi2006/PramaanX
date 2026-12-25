@@ -58,7 +58,8 @@ public class CrossDocumentService {
 
     private int compare(Source left, Source right) {
         var method = DocumentComparison.Method.FIELDS;
-        String rule = "fields-v1";
+        // A corrected extraction must be rechecked even when the underlying upload is unchanged.
+        String rule = "f2-" + Long.toString(left.extractionId(), 36) + "-" + Long.toString(right.extractionId(), 36);
         if (comparisons.findByLeftVersionIdAndRightVersionIdAndMethodAndRuleVersion(
                 left.id(), right.id(), method, rule).isPresent()) return 0;
         var pair = new DocumentComparison();
