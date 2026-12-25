@@ -42,6 +42,7 @@ public class FieldParserService {
 
     private final DateParserUtil dateParserUtil;
     private final CertificateNumberExtractor certificateNumberExtractor;
+    private final ConfidenceScoreCalculator confidenceScoreCalculator;
 
     public ParsedFields parse(String rawText) {
         if (rawText == null || rawText.isBlank()) {
@@ -73,15 +74,12 @@ public class FieldParserService {
         if (address == null) {
             warnings.add("Address could not be identified");
         }
+        if (!dateParserUtil.isValidDateRange(issueDate, expiryDate)) {
+            warnings.add("Expiry date is earlier than issue date");
+        }
 
-        int foundCount = 0;
-        if (institutionName != null) foundCount++;
-        if (certificateNumber != null) foundCount++;
-        if (issueDate != null) foundCount++;
-        if (expiryDate != null) foundCount++;
-        if (address != null) foundCount++;
-
-        double score = foundCount / 5.0;
+        double score = confidenceScoreCalculator.calculate(
+                normalized, institutionName, certificateNumber, issueDate, expiryDate, address);
         return new ParsedFields(
                 institutionName,
                 certificateNumber,
@@ -89,7 +87,7 @@ public class FieldParserService {
                 expiryDate,
                 address,
                 score,
-                score < 0.6,
+                confidenceScoreCalculator.isLowConfidence(score),
                 warnings
         );
     }
