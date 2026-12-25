@@ -66,6 +66,7 @@ public class DocumentExtractionService {
             data.setExtractionStatus(ExtractionStatus.COMPLETED);
             data.setPageCount(result.pageCount() > 0 ? result.pageCount() : null);
             data.setRawText(result.text());
+            data.setOriginalRawText(result.text());
 
             ParsedFields parsed = fieldParserService.parse(result.text());
             data.setInstitutionName(parsed.institutionName());
@@ -132,6 +133,9 @@ public class DocumentExtractionService {
             data.setAddress(blankToNull(request.address()));
         }
         if (request.rawText() != null) {
+            if (data.getOriginalRawText() == null) {
+                data.setOriginalRawText(data.getRawText());
+            }
             data.setRawText(request.rawText());
         }
 

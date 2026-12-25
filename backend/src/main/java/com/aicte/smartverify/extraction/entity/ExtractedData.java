@@ -54,6 +54,9 @@ public class ExtractedData extends BaseEntity {
     @Column(name = "raw_text", columnDefinition = "LONGTEXT")
     private String rawText;
 
+    @Column(name = "original_raw_text", columnDefinition = "LONGTEXT")
+    private String originalRawText;
+
     @Column(name = "institution_name", length = 180)
     private String institutionName;
 
