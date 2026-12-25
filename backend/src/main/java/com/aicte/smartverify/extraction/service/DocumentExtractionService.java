@@ -8,6 +8,7 @@ import com.aicte.smartverify.document.repository.DocumentRepository;
 import com.aicte.smartverify.document.repository.DocumentVersionRepository;
 import com.aicte.smartverify.document.service.DocumentAccessGuard;
 import com.aicte.smartverify.document.service.LocalStorageService;
+import com.aicte.smartverify.extraction.dto.DocumentProcessingStatusDto;
 import com.aicte.smartverify.extraction.dto.ExtractedDataResponse;
 import com.aicte.smartverify.extraction.dto.ParsedFields;
 import com.aicte.smartverify.extraction.dto.UpdateExtractedDataRequest;
@@ -140,6 +141,18 @@ public class DocumentExtractionService {
         }
 
         return ExtractedDataResponse.from(extractedDataRepository.save(data));
+    }
+
+    @Transactional(readOnly = true)
+    public DocumentProcessingStatusDto getProcessingStatus(Long documentId, Authentication authentication) {
+        Document document = documentRepository.findById(documentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Document", "id", documentId));
+        accessGuard.requireAccess(document, authentication);
+
+        ExtractedData latest = extractedDataRepository
+                .findFirstByDocumentIdOrderByCreatedAtDescIdDesc(documentId)
+                .orElse(null);
+        return DocumentProcessingStatusDto.from(document, latest);
     }
 
     private String blankToNull(String value) {
