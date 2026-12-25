@@ -13,7 +13,7 @@ function Evidence({ value }) {
   return <p className="small text-secondary">Version #{e.leftVersionId} ({e.left}) vs #{e.rightVersionId} ({e.right})</p>;
 }
 
-export default function AnomalyList({ id }) {
+export default function AnomalyList({ id, onChanged }) {
   const load = useCallback(async signal => unwrapList(await client.get('/anomalies/' + id, { signal })), [id]);
   const result = useResource(load);
   const [busy, setBusy] = useState(false);
@@ -21,6 +21,7 @@ export default function AnomalyList({ id }) {
   const [summary, setSummary] = useState('');
 
   async function submit(path, body) {
+    if (busy) return;
     setBusy(true);
     setError('');
     setSummary('');
@@ -30,6 +31,7 @@ export default function AnomalyList({ id }) {
         data.pairsChecked + ' document pairs checked, ' + data.newFindings + ' new findings, ' +
         data.skipped + ' documents skipped.' + (data.pairsChecked ? '' : ' Two readable extractions with labeled fields are required.'));
       result.retry();
+      onChanged?.();
     } catch (err) {
       setError(getResourceError(err).message);
     } finally {
@@ -45,21 +47,23 @@ export default function AnomalyList({ id }) {
     </div>
     {summary && <p role="status">{summary}</p>}
     {error && <p role="alert" className="text-danger">{error}</p>}
-    {result.status === 'loading' && <p role="status">Loading findings…</p>}
+    {result.status === 'loading' && <p role="status">Loading findingsâ€¦</p>}
     {result.status === 'error' && <p role="alert">{getResourceError(result.error).message}
       <button className="btn btn-link" onClick={result.retry}>Retry</button></p>}
     {result.data?.length === 0 && <p className="text-secondary mb-0">No findings recorded.</p>}
     {result.data?.map(row => <article key={row.id} className="border-top py-3">
       <div className="d-flex flex-wrap gap-2 align-items-center mb-2">
         <span className={'badge text-bg-' + ({ HIGH: 'danger', MEDIUM: 'warning', LOW: 'secondary' }[row.severity])}>{row.severity}</span>
-        <strong>{row.field?.replaceAll('_', ' ')} · {row.type.replaceAll('_', ' ')}</strong>
+        <strong>{row.field?.replaceAll('_', ' ')} Â· {row.type.replaceAll('_', ' ')}</strong>
         <span className="ms-auto small">{row.status.replaceAll('_', ' ')}</span>
       </div>
       <Evidence value={row.evidence} />
       {transitions[row.status] && <form className="d-flex flex-wrap gap-2" onSubmit={event => {
         event.preventDefault();
         const reason = event.currentTarget.elements.reason.value.trim();
-        submit('/anomalies/' + row.id + '/review', { reason, status: event.nativeEvent.submitter.value });
+        if (!reason) { setError('Enter a review reason.'); return; }
+        const status = event.nativeEvent.submitter?.value || transitions[row.status][0];
+        submit('/anomalies/' + row.id + '/review', { reason, status });
       }}>
         <input name="reason" className="form-control" aria-label={'Review reason for finding ' + row.id}
           required maxLength={1000} placeholder="Reason for this decision" />
