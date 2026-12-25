@@ -2,6 +2,10 @@ package com.aicte.smartverify.anomaly.controller;
 
 import com.aicte.smartverify.anomaly.service.*;
 import com.aicte.smartverify.common.dto.ApiResponse;
+import com.aicte.smartverify.document.service.LocalStorageService;
+import com.aicte.smartverify.common.exception.ResourceNotFoundException;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.http.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
@@ -38,5 +42,19 @@ public class AnomalyController {
             @RequestBody AnomalyWorkflow.Decision decision, Authentication auth) {
         requireReviewer(auth);
         return ApiResponse.success(workflow.review(id, decision, auth.getName()));
+    }
+
+    private final LocalStorageService storage;
+
+    @GetMapping("/anomalies/{id}/documents/{documentId}/versions/{versionId}")
+    public ResponseEntity<FileSystemResource> evidence(@PathVariable long id, @PathVariable long documentId,
+            @PathVariable long versionId, Authentication auth) {
+        requireReviewer(auth);
+        var version = workflow.evidence(id, documentId, versionId);
+        var file = new FileSystemResource(storage.resolveSafePath(version.getStorageKey()));
+        if (!file.isReadable()) throw new ResourceNotFoundException("Stored evidence not found");
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment")
+                .contentType(MediaType.parseMediaType(version.getMimeType())).body(file);
     }
 }

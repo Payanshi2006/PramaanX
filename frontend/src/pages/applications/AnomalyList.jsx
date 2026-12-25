@@ -6,11 +6,37 @@ import useResource from '../../hooks/useResource.js';
 const transitions = { OPEN: ['IN_REVIEW'], IN_REVIEW: ['CONFIRMED', 'DISMISSED'], CONFIRMED: ['RESOLVED'] };
 const labels = { IN_REVIEW: 'Start review', CONFIRMED: 'Confirm', DISMISSED: 'Dismiss', RESOLVED: 'Resolve' };
 
-function Evidence({ value }) {
-  let e;
-  try { e = JSON.parse(value); } catch { return null; }
-  if (!e?.leftVersionId || !e.rightVersionId) return null;
-  return <p className="small text-secondary">Version #{e.leftVersionId} ({e.left}) vs #{e.rightVersionId} ({e.right})</p>;
+function Evidence({ row }) {
+  const [error, setError] = useState('');
+  let masks;
+  try { masks = JSON.parse(row.evidence); } catch { masks = null; }
+
+  async function download(doc) {
+    setError('');
+    try {
+      const { data } = await client.get('/anomalies/' + row.id + '/documents/' + doc.documentId +
+        '/versions/' + doc.versionId, { responseType: 'blob', headers: { Accept: '*/*' } });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(data);
+      const extension = { 'application/pdf': '.pdf', 'image/png': '.png', 'image/jpeg': '.jpg' }[data.type] || '';
+      link.download = 'document-' + doc.documentId + '-v' + doc.versionNumber + extension;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+    } catch {
+      setError('Could not download this evidence version.');
+    }
+  }
+
+  return <div className="d-flex gap-3 flex-wrap mb-2">
+    {row.documents?.map(doc => {
+      const mask = masks?.leftVersionId === doc.versionId ? masks.left :
+        masks?.rightVersionId === doc.versionId ? masks.right : null;
+      return <button key={doc.versionId} type="button" className="btn btn-link btn-sm p-0"
+        onClick={() => download(doc)}>Download document #{doc.documentId} · v{doc.versionNumber}
+        {typeof mask === 'string' && ' (' + mask + ')'}</button>;
+    })}
+    {error && <span className="text-danger small" role="alert">{error}</span>}
+  </div>;
 }
 
 function Advisory({ row }) {
@@ -36,7 +62,7 @@ function ReviewModal({ row, busy, error, onClose, onSubmit }) {
     }}>
       <h2 id="review-title" className="h5">Review finding #{row.id}</h2>
       <p><Advisory row={row} /> {row.field?.replaceAll('_', ' ')} · {row.type.replaceAll('_', ' ')}</p>
-      <Evidence value={row.evidence} />
+      <Evidence row={row} />
       <label className="form-label" htmlFor="decision">Decision</label>
       <select name="status" id="decision" className="form-select mb-3" required>
         {transitions[row.status].map(status => <option key={status} value={status}>{labels[status]}</option>)}
@@ -101,7 +127,7 @@ export default function AnomalyList({ id }) {
         <strong>{row.field?.replaceAll('_', ' ')} · {row.type.replaceAll('_', ' ')}</strong>
         <span className="ms-auto small">{row.status.replaceAll('_', ' ')}</span>
       </div>
-      <Evidence value={row.evidence} />
+      <Evidence row={row} />
       {transitions[row.status] && <button type="button" disabled={busy}
         className="btn btn-outline-primary btn-sm" onClick={() => { setError(''); setSelected(row); }}>Review</button>}
     </article>)}

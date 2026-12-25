@@ -6,6 +6,7 @@ import com.aicte.smartverify.common.exception.ResourceNotFoundException;
 import com.aicte.smartverify.auth.repository.UserRepository;
 import jakarta.persistence.*;
 import java.util.List;
+import com.aicte.smartverify.document.entity.DocumentVersion;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,12 +16,38 @@ import org.springframework.transaction.annotation.Transactional;
 public class AnomalyWorkflow {
     private final EntityManager em;
 
+    public record EvidenceDoc(long documentId, long versionId, int versionNumber) {}
+
     public record Item(Long id, String field, String type, AnomalySeverity severity,
-                       AnomalyStatus status, String evidence, boolean advisory) {
-        static Item from(Anomaly row) {
-            return new Item(row.getId(), row.getFieldName(), row.getAnomalyType(), row.getSeverity(),
-                    row.getStatus(), row.getEvidence(), row.getAnalysis() != null);
+                       AnomalyStatus status, String evidence, boolean advisory, List<EvidenceDoc> documents) {}
+
+    private List<Long> sourceIds(Anomaly row) {
+        var pair = row.getComparison();
+        if (pair == null && row.getAnalysis() != null) {
+            pair = em.createQuery("select c from DocumentComparison c where c.advisoryAnalysis = :analysis",
+                    DocumentComparison.class).setParameter("analysis", row.getAnalysis())
+                    .getResultList().stream().findFirst().orElse(null);
+            if (pair == null) return List.of(row.getAnalysis().getDocumentVersionId());
         }
+        return pair == null ? List.of() : List.of(pair.getLeftVersionId(), pair.getRightVersionId());
+    }
+
+    private Item item(Anomaly row) {
+        var docs = sourceIds(row).stream().map(id -> em.find(DocumentVersion.class, id))
+                .filter(java.util.Objects::nonNull)
+                .map(v -> new EvidenceDoc(v.getDocument().getId(), v.getId(), v.getVersionNumber())).toList();
+        return new Item(row.getId(), row.getFieldName(), row.getAnomalyType(), row.getSeverity(),
+                row.getStatus(), row.getEvidence(), row.getAnalysis() != null, docs);
+    }
+
+    @Transactional(readOnly = true)
+    public DocumentVersion evidence(long id, long documentId, long versionId) {
+        var row = em.find(Anomaly.class, id);
+        if (row != null && sourceIds(row).contains(versionId)) {
+            var version = em.find(DocumentVersion.class, versionId);
+            if (version != null && version.getDocument().getId().equals(documentId)) return version;
+        }
+        throw new ResourceNotFoundException("Evidence document not found");
     }
 
     @Transactional(readOnly = true)
@@ -36,7 +63,7 @@ public class AnomalyWorkflow {
                 order by a.createdAt desc, a.id desc
                 """, Anomaly.class)
                 .setParameter("applicationId", applicationId)
-                .getResultList().stream().map(Item::from).toList();
+                .getResultList().stream().map(this::item).toList();
     }
 
     private final UserRepository users;
@@ -70,6 +97,6 @@ public class AnomalyWorkflow {
         audit.setReason(decision.reason().strip());
         em.persist(audit);
         row.setStatus(decision.status());
-        return Item.from(row);
+        return item(row);
     }
 }
