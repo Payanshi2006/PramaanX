@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, useEffect, useRef } from 'react';
 import client from '../../api/axiosClient.js';
 import { unwrapList, unwrapResource, getResourceError } from '../../api/resourceData.js';
 import useResource from '../../hooks/useResource.js';
@@ -13,9 +13,43 @@ function Evidence({ value }) {
   return <p className="small text-secondary">Version #{e.leftVersionId} ({e.left}) vs #{e.rightVersionId} ({e.right})</p>;
 }
 
+function ReviewModal({ row, busy, error, onClose, onSubmit }) {
+  const dialog = useRef(null);
+  useEffect(() => {
+    const element = dialog.current;
+    element.showModal();
+    return () => element.close();
+  }, []);
+
+  return <dialog ref={dialog} className="border-0 rounded-3 shadow p-4" aria-labelledby="review-title"
+    onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}>
+    <form style={{ width: 'min(26rem, 72vw)' }} onSubmit={event => {
+      event.preventDefault();
+      const fields = new FormData(event.currentTarget);
+      const reason = fields.get('reason').trim();
+      onSubmit('/anomalies/' + row.id + '/review', { reason, status: fields.get('status') });
+    }}>
+      <h2 id="review-title" className="h5">Review finding #{row.id}</h2>
+      <p>{row.field?.replaceAll('_', ' ')} · {row.type.replaceAll('_', ' ')}</p>
+      <Evidence value={row.evidence} />
+      <label className="form-label" htmlFor="decision">Decision</label>
+      <select name="status" id="decision" className="form-select mb-3" required>
+        {transitions[row.status].map(status => <option key={status} value={status}>{labels[status]}</option>)}
+      </select>
+      <input name="reason" className="form-control" aria-label="Review reason" placeholder="Reason" required maxLength={1000} />
+      {error && <p role="alert" className="text-danger mt-2">{error}</p>}
+      <div className="d-flex gap-2 justify-content-end mt-4">
+        <button type="button" className="btn btn-light" disabled={busy} onClick={onClose}>Cancel</button>
+        <button className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Save review'}</button>
+      </div>
+    </form>
+  </dialog>;
+}
+
 export default function AnomalyList({ id }) {
   const load = useCallback(async signal => unwrapList(await client.get('/anomalies/' + id, { signal })), [id]);
   const result = useResource(load);
+  const [selected, setSelected] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [summary, setSummary] = useState('');
@@ -25,10 +59,11 @@ export default function AnomalyList({ id }) {
     setError('');
     setSummary('');
     try {
-      const data = unwrapResource(await client.post(path, body));
+      const data = unwrapResource(await client.post(path, body, { timeout: body ? 15000 : 90000 }));
       setSummary(body ? 'Review saved.' :
         data.pairsChecked + ' document pairs checked, ' + data.newFindings + ' new findings, ' +
         data.skipped + ' documents skipped.' + (data.pairsChecked ? '' : ' Two readable extractions with labeled fields are required.'));
+      setSelected(null);
       result.retry();
     } catch (err) {
       setError(getResourceError(err).message);
@@ -44,7 +79,7 @@ export default function AnomalyList({ id }) {
         onClick={() => submit('/validation/' + id + '/analyze')}>Compare documents</button>
     </div>
     {summary && <p role="status">{summary}</p>}
-    {error && <p role="alert" className="text-danger">{error}</p>}
+    {!selected && error && <p role="alert" className="text-danger">{error}</p>}
     {result.status === 'loading' && <p role="status">Loading findings…</p>}
     {result.status === 'error' && <p role="alert">{getResourceError(result.error).message}
       <button className="btn btn-link" onClick={result.retry}>Retry</button></p>}
@@ -56,16 +91,10 @@ export default function AnomalyList({ id }) {
         <span className="ms-auto small">{row.status.replaceAll('_', ' ')}</span>
       </div>
       <Evidence value={row.evidence} />
-      {transitions[row.status] && <form className="d-flex flex-wrap gap-2" onSubmit={event => {
-        event.preventDefault();
-        const reason = event.currentTarget.elements.reason.value.trim();
-        submit('/anomalies/' + row.id + '/review', { reason, status: event.nativeEvent.submitter.value });
-      }}>
-        <input name="reason" className="form-control" aria-label={'Review reason for finding ' + row.id}
-          required maxLength={1000} placeholder="Reason for this decision" />
-        {transitions[row.status].map(status => <button key={status} value={status}
-          disabled={busy} className="btn btn-outline-primary btn-sm">{labels[status]}</button>)}
-      </form>}
+      {transitions[row.status] && <button type="button" disabled={busy}
+        className="btn btn-outline-primary btn-sm" onClick={() => { setError(''); setSelected(row); }}>Review</button>}
     </article>)}
+    {selected && <ReviewModal row={selected} busy={busy} error={error} onSubmit={submit}
+      onClose={() => { setSelected(null); setError(''); }} />}
   </section>;
 }
