@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import useAuth from '../../hooks/useAuth.js';
@@ -7,19 +6,16 @@ import { dashboardRoles } from '../../config/dashboardRoles.js';
 import { applicationStatuses } from '../../config/applicationStatuses.js';
 import api from '../../api/activityApi.js';
 import { getResourceError } from '../../api/resourceData.js';
-import { ACTIVITY_EVENT } from '../../utils/activityEvents.js';
+import useActivityRefresh from '../../hooks/useActivityRefresh.js';
 import StatePanel from '../../components/StatePanel.jsx';
 
-const loadSummary = (signal) => api.summary({ signal });
+const loadSummary = async (signal) => ({ ...await api.summary({ signal }), refreshedAt: new Date().toLocaleTimeString() });
 
 export default function Dashboard() {
   const { user } = useAuth();
   const workspace = dashboardRoles[user.role];
   const summary = useResource(loadSummary);
-  useEffect(() => {
-    window.addEventListener(ACTIVITY_EVENT, summary.retry);
-    return () => window.removeEventListener(ACTIVITY_EVENT, summary.retry);
-  }, [summary.retry]);
+  useActivityRefresh(summary.retry);
   const data = summary.data;
   const chart = data ? Object.entries(applicationStatuses).map(([key, { label }]) => ({ name: label, count: data.applicationStatusCounts[key] || 0 })) : [];
 
@@ -32,7 +28,7 @@ export default function Dashboard() {
     {summary.status === 'loading' ? <StatePanel title="Loading dashboard" message="Getting your latest accessible records..." loading />
       : summary.status === 'error' ? <StatePanel title="Dashboard unavailable" message={getResourceError(summary.error).message} error onRetry={summary.retry} />
         : <>
-          <p className="small text-secondary">Live counts for records you can access.</p>
+          <p className="small text-secondary">Live counts for records you can access. Refreshed at {data.refreshedAt}.</p>
           <div className="row g-3 mb-4">{[
             ['Applications', data.applications], ['Documents', data.documents],
             ['Under review', data.applicationStatusCounts.UNDER_REVIEW || 0], ['Unread notifications', data.unreadNotifications],
