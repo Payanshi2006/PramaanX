@@ -44,6 +44,8 @@ public class FieldParserService {
     private static final int MAX_INSTITUTION_LENGTH = 180;
     private static final int MAX_ADDRESS_LENGTH = 300;
 
+    private final DateParserUtil dateParserUtil;
+
     public ParsedFields parse(String rawText) {
         if (rawText == null || rawText.isBlank()) {
             return ParsedFields.empty("No text available for field parsing");
@@ -56,10 +58,8 @@ public class FieldParserService {
         String address = extractAddress(normalized);
         String certificateNumber = cleanValue(firstMatch(normalized, CERT_NUMBER_FALLBACK_PATTERNS), 64);
 
-        String issueDateRaw = firstMatch(normalized, ISSUE_DATE_PATTERNS);
-        String expiryDateRaw = firstMatch(normalized, EXPIRY_DATE_PATTERNS);
-        LocalDate issueDate = tryParseIsoDate(issueDateRaw);
-        LocalDate expiryDate = tryParseIsoDate(expiryDateRaw);
+        LocalDate issueDate = dateParserUtil.parse(extractIssueDateRaw(normalized)).orElse(null);
+        LocalDate expiryDate = dateParserUtil.parse(extractExpiryDateRaw(normalized)).orElse(null);
 
         if (institutionName == null) {
             warnings.add("Institution name could not be identified");
@@ -145,16 +145,5 @@ public class FieldParserService {
             return null;
         }
         return cleaned.length() > maxLength ? cleaned.substring(0, maxLength).trim() : cleaned;
-    }
-
-    private LocalDate tryParseIsoDate(String raw) {
-        if (raw == null || raw.isBlank()) {
-            return null;
-        }
-        try {
-            return LocalDate.parse(raw.trim());
-        } catch (RuntimeException ignored) {
-            return null;
-        }
     }
 }
