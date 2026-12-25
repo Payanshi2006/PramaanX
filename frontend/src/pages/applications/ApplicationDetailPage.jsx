@@ -4,8 +4,10 @@ import StatusBadge from '../../components/StatusBadge.jsx';
 import DocumentUploadPanel from '../../components/applications/DocumentUploadPanel.jsx';
 import AuditTimeline from '../../components/applications/AuditTimeline.jsx';
 import { announceActivityChange } from '../../utils/activityEvents.js';
+import ApplicationSections from '../../components/applications/ApplicationSections.jsx';
+import { sectionFromParams } from '../../config/applicationSections.js';
 import { useCallback, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import applicationApi from '../../api/applicationApi.js';
 import { getResourceError } from '../../api/resourceData.js';
 import useResource from '../../hooks/useResource.js';
@@ -14,7 +16,11 @@ import StatePanel from '../../components/StatePanel.jsx';
 
 export default function ApplicationDetailPage() {
   const { applicationId } = useParams();
-  const [tab, setTab] = useState('overview');
+  const [params, setParams] = useSearchParams();
+  const tab = sectionFromParams(params);
+  function setTab(name) {
+    setParams((current) => { const next = new URLSearchParams(current); next.set('tab', name); return next; });
+  }
   const [refreshKey, setRefreshKey] = useState(0);
   const { user } = useAuth();
   const location = useLocation();
@@ -40,19 +46,11 @@ export default function ApplicationDetailPage() {
       </dl>
     </div>
     {['ADMIN', 'OFFICER'].includes(user.role) && <AnomalyList key={application.id} id={application.id} />}
-    <div className="application-tabs mb-4" role="tablist" aria-label="Application sections">
-      {['overview', 'documents', 'audit'].map((name, index, tabs) => <button key={name} type="button" role="tab" id={`tab-${name}`} aria-controls={`panel-${name}`} aria-selected={tab === name} tabIndex={tab === name ? 0 : -1} className={`btn ${tab === name ? 'btn-primary' : 'btn-outline-secondary'}`} onClick={() => setTab(name)} onKeyDown={(event) => {
-        let target;
-        if (event.key === 'ArrowRight') target = tabs[(index + 1) % tabs.length];
-        if (event.key === 'ArrowLeft') target = tabs[(index + tabs.length - 1) % tabs.length];
-        if (event.key === 'Home') target = tabs[0];
-        if (event.key === 'End') target = tabs.at(-1);
-        if (target) { event.preventDefault(); setTab(target); document.getElementById(`tab-${target}`)?.focus(); }
-      }}>{name === 'audit' ? 'Audit timeline' : name === 'documents' ? 'Documents' : 'Overview'}</button>)}
-    </div>
+    <ApplicationSections value={tab} onChange={setTab} />
     <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} tabIndex={0}>
       {tab === 'documents' ? <DocumentUploadPanel key={application.id} applicationId={application.id} onUploaded={() => { setRefreshKey((value) => value + 1); announceActivityChange(); }} />
         : tab === 'audit' ? <AuditTimeline key={application.id} applicationId={application.id} refreshKey={refreshKey} />
+          : tab !== 'overview' ? <StatePanel title="Section integration in progress" message="This section is being connected." />
           : <div className="surface p-4"><h2 className="h5">Application workspace</h2><p className="text-secondary mb-0">Use Documents to upload records and Audit timeline to review recorded activity. Extraction and compliance controls will be integrated in the next phase.</p></div>}
     </div>
   </section>;
