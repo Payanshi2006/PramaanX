@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.Instant;
+import java.util.HexFormat;
 
 @Getter
 @Setter
@@ -23,11 +24,15 @@ public class DocumentResponseDto {
     private String originalFilename;
     private String mimeType;
     private Long fileSizeBytes;
+    private String sha256Hash;
     private DocumentStatus status;
     private Integer currentVersion;
     private Instant createdAt;
 
     public static DocumentResponseDto fromEntity(Document document) {
+        String hexDigest = document.getSha256Digest() != null && document.getSha256Digest().length > 0
+                ? HexFormat.of().formatHex(document.getSha256Digest())
+                : null;
         return DocumentResponseDto.builder()
                 .id(document.getId())
                 .applicationId(document.getApplicationId())
@@ -35,6 +40,7 @@ public class DocumentResponseDto {
                 .originalFilename(document.getOriginalFilename())
                 .mimeType(document.getMimeType())
                 .fileSizeBytes(document.getFileSizeBytes())
+                .sha256Hash(hexDigest)
                 .status(document.getStatus())
                 .currentVersion(document.getCurrentVersion())
                 .createdAt(document.getCreatedAt())
