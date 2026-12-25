@@ -1,5 +1,6 @@
 package com.aicte.smartverify.document.service;
 
+import com.aicte.smartverify.application.repository.ApplicationRepository;
 import com.aicte.smartverify.common.exception.ResourceNotFoundException;
 import com.aicte.smartverify.document.dto.DocumentResponseDto;
 import com.aicte.smartverify.document.entity.Document;
@@ -29,6 +30,7 @@ public class DocumentService {
     private static final long DEFAULT_INSTITUTION_ID = 1L;
 
     private final com.aicte.smartverify.anomaly.service.UploadDuplicateCheck duplicateCheck;
+    private final ApplicationRepository applicationRepository;
     private final DocumentRepository documentRepository;
     private final DocumentTypeRepository documentTypeRepository;
     private final DocumentVersionRepository documentVersionRepository;
@@ -46,6 +48,9 @@ public class DocumentService {
     ) {
         if (applicationId == null || applicationId <= 0) {
             throw new DocumentValidationException(HttpStatus.BAD_REQUEST, "Valid applicationId is required");
+        }
+        if (!applicationRepository.existsById(applicationId)) {
+            throw new ResourceNotFoundException("Application", "id", applicationId);
         }
         if (documentTypeCode == null || documentTypeCode.isBlank()) {
             throw new DocumentValidationException(HttpStatus.BAD_REQUEST, "documentTypeCode is required");
