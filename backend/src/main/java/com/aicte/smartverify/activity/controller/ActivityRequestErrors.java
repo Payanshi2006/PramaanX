@@ -14,7 +14,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 @Order(Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice(assignableTypes = {AuditController.class, NotificationController.class,
-        DashboardController.class, ApplicationUploadController.class})
+        DashboardController.class, ApplicationUploadController.class, ExtractionReviewController.class})
 public class ActivityRequestErrors {
     @ExceptionHandler({MethodArgumentTypeMismatchException.class, HttpMessageNotReadableException.class,
             MissingServletRequestParameterException.class})

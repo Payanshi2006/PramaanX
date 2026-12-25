@@ -1,3 +1,4 @@
+import ExtractionReviewPanel from '../../components/applications/ExtractionReviewPanel.jsx';
 import AnomalyList from './AnomalyList.jsx';
 import useAuth from '../../hooks/useAuth.js';
 import StatusBadge from '../../components/StatusBadge.jsx';
@@ -49,6 +50,7 @@ export default function ApplicationDetailPage() {
     <ApplicationSections value={tab} onChange={setTab} />
     <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} tabIndex={0}>
       {tab === 'documents' ? <DocumentUploadPanel key={application.id} applicationId={application.id} onUploaded={() => { setRefreshKey((value) => value + 1); announceActivityChange(); }} />
+        : tab === 'extraction' ? <ExtractionReviewPanel key={application.id} applicationId={application.id} />
         : tab === 'audit' ? <AuditTimeline key={application.id} applicationId={application.id} refreshKey={refreshKey} />
           : tab !== 'overview' ? <StatePanel title="Section integration in progress" message="This section is being connected." />
           : <div className="surface p-4"><h2 className="h5">Application workspace</h2><p className="text-secondary mb-0">Use Documents to upload records and Audit timeline to review recorded activity. Extraction and compliance controls will be integrated in the next phase.</p></div>}
