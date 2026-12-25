@@ -28,6 +28,7 @@ public class DocumentService {
     private static final long DEFAULT_SYSTEM_USER_ID = 1L;
     private static final long DEFAULT_INSTITUTION_ID = 1L;
 
+    private final com.aicte.smartverify.anomaly.service.UploadDuplicateCheck duplicateCheck;
     private final DocumentRepository documentRepository;
     private final DocumentTypeRepository documentTypeRepository;
     private final DocumentVersionRepository documentVersionRepository;
@@ -108,6 +109,7 @@ public class DocumentService {
                     .uploadedBy(savedDocument.getUploadedBy())
                     .build();
             documentVersionRepository.save(version);
+            duplicateCheck.register(version);
 
             return DocumentResponseDto.fromEntity(savedDocument);
         } catch (RuntimeException ex) {
