@@ -30,6 +30,7 @@ public class ApplicationUploadService {
         var application = access.requireApplication(applicationId, actor);
         if (type == null || type.isBlank()) throw new IllegalArgumentException("Document type is required");
         String code = type.trim().toUpperCase(Locale.ROOT);
+        if (code.length() > 50) throw new IllegalArgumentException("Document type code must not exceed 50 characters");
         var previous = documents.findByApplicationIdAndDocumentTypeCode(applicationId, code);
         previous.ifPresent(document -> documentAccess.requireAccess(document, auth));
         var saved = uploadService.upload(file, applicationId, code, application.getInstitution().getId(), actor.getId());
@@ -39,7 +40,7 @@ public class ApplicationUploadService {
                 String key = document.getStorageKey();
                 TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                     @Override public void afterCompletion(int status) {
-                        if (status != STATUS_COMMITTED) storage.deleteIfExists(key);
+                        if (status == STATUS_ROLLED_BACK) storage.deleteIfExists(key);
                     }
                 });
             });

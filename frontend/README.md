@@ -140,3 +140,26 @@ search/status then refresh and open/back from details; create a valid draft and
 confirm the server's ID/status; test empty institutions, missing applications,
 offline retry, duplicate-click protection, dialog focus/Escape and mobile tables.
 Document/extraction/verification tabs are deliberately pending later integration.
+
+
+## M5 Day 4 activity workspace
+
+Application Detail now includes keyboard-accessible Overview, Documents and Audit
+timeline tabs, while preserving M3's reviewer anomaly panel. Uploads use active
+server document types and M2's PDF/JPG/PNG storage/versioning flow through the new
+application-scoped authenticated endpoint. File type/size checks are advisory in
+the browser; the backend remains authoritative. No uploader/institution IDs come
+from the browser. Upload success refreshes documents and notification counts.
+
+Audit history is paginated, newest-first and retryable. The notification control
+shows the recipient's inbox, unread count, paginated history and per-item read
+actions. Marking read refreshes counts; failures preserve the previous state.
+Dashboard cards/charts now request real summary counts and never fall back to sample
+records. Empty, loading and unavailable states are distinct.
+
+See the shared API contract for ownership rules, payloads and bounded pagination.
+Backend JPA creates the new audit_logs and notifications tables via the existing
+ddl-auto=update development setting; production migrations remain a deployment task.
+Uploads through this new route are audited. Auth, extraction, analysis and review
+events are not silently presented as already integrated; later owners can call
+AuditService/NotificationService explicitly in their own transactions.

@@ -195,3 +195,47 @@ Application endpoints and DTOs are proposed in the
 [M5 Day 3 handoff](../frontend/docs/day3-api-handoff.md). Institution/Application
 controllers are pending at the inspected baseline; coordinate implementation with M1.
 Do not treat the proposed application request/response as an already shipped API.
+
+
+## M5 Day 4: audit, notifications, summary and application upload
+
+All endpoints below require Bearer authentication and use `ApiResponse<T>`.
+
+| Method | Path | Data |
+| --- | --- | --- |
+| GET | `/api/audit/{applicationId}?page=0&size=20` | ActivityPage of audit entries |
+| GET | `/api/notifications?page=0&size=20` | `{notifications: ActivityPage, unreadCount}` for the current user |
+| POST | `/api/notifications/read` | Body `{ids:[1,2]}`; result `{unreadCount}` |
+| GET | `/api/dashboard/summary` | applications, documents, unreadNotifications, applicationStatusCounts, documentStatusCounts |
+| GET | `/api/document-types` | Active type options: code, name, allowedMimeTypes, maxSizeBytes |
+| GET | `/api/applications/{applicationId}/documents` | Existing M2 list, now also checks application access |
+| POST | `/api/applications/{applicationId}/documents` | Multipart file + documentTypeCode; returns M2 DocumentResponseDto |
+
+ActivityPage is `{content:[],page:0,size:20,totalElements:0,hasNext:false}`.
+Pages are zero-based; size is 1-100. Read batches contain 1-100 positive IDs.
+Duplicate IDs are deduplicated. Missing/foreign notification IDs reject the entire
+batch with 403 before any row is modified. Reading twice preserves the first readAt.
+
+Audit entries contain id, applicationId, actorUserId, actorName, action, summary,
+createdAt, newest first with ID tie-breaking. Audit writes are backend-only and
+use the authenticated server user. There is no public audit-create/update/delete
+endpoint. ORM audit records are immutable; this is not a claim of DB-level tamper protection.
+
+Application access for these M5 endpoints: ADMIN/OFFICER may read all applications;
+other active users must be the creator or a UserInstitution member. Dashboard
+application counts use that same scope. Document counts and lists additionally
+follow M2's policy: reviewers see all within scope, other users see their uploads.
+Notification counts always refer only to the recipient, including for reviewers.
+
+The new nested upload route calls M2's existing validator/storage/versioning service,
+but resolves uploadedBy and institutionId on the server. The client never submits
+those identities. Replacement additionally checks existing document access.
+Successful upload creates DOCUMENT_UPLOADED or DOCUMENT_REPLACED audit activity
+and a completion notification for the actor in the same DB transaction. A rollback
+callback removes the new stored file if later DB work fails. File contents, tokens
+and extracted text are not copied into audit or notification messages.
+
+This phase records uploads through the new nested route only. Legacy M2 endpoints
+remain for compatibility; other modules should call AuditService in their own
+authenticated workflows in later phases. Earlier operations are not backfilled.
+No default document types are invented or seeded: configure active types before upload.
