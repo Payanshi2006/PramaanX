@@ -25,7 +25,7 @@ public class CrossDocumentService {
     private final AnomalyRepository anomalies;
 
     public record Summary(int documentsChecked, int skipped, int pairsChecked, int newFindings) {}
-    private record Source(long id, Map<String, String> fields) {}
+    private record Source(long id, long extractionId, Map<String, String> fields) {}
 
     @Transactional
     public Summary analyze(long applicationId) {
@@ -38,12 +38,12 @@ public class CrossDocumentService {
             var version = versions.findByDocumentIdAndVersionNumber(doc.getId(), doc.getCurrentVersion());
             if (version.isEmpty()) continue;
             Long id = version.get().getId();
-            extractions.findFirstByDocumentIdOrderByCreatedAtDescIdDesc(doc.getId())
-                    .filter(row -> id.equals(row.getDocumentVersionId()) && row.isReadable()
+            extractions.findFirstByDocumentIdAndDocumentVersionIdOrderByCreatedAtDescIdDesc(doc.getId(), id)
+                    .filter(row -> row.isReadable()
                             && row.getExtractionStatus() == ExtractionStatus.COMPLETED)
-                    .map(row -> FieldRules.extract(row.getRawText()))
-                    .filter(fields -> !fields.isEmpty())
-                    .ifPresent(fields -> sources.add(new Source(id, fields)));
+                    .map(row -> new Source(id, row.getId(), FieldRules.extract(row.getRawText())))
+                    .filter(source -> !source.fields().isEmpty())
+                    .ifPresent(sources::add);
         }
         sources.sort(Comparator.comparingLong(Source::id));
         int added = 0;
