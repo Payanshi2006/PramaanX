@@ -54,6 +54,9 @@ public class ExtractedData extends BaseEntity {
     @Column(name = "raw_text", columnDefinition = "LONGTEXT")
     private String rawText;
 
+    @Column(name = "original_raw_text", columnDefinition = "LONGTEXT")
+    private String originalRawText;
+
     @Column(name = "institution_name", length = 180)
     private String institutionName;
 
@@ -77,6 +80,12 @@ public class ExtractedData extends BaseEntity {
 
     @Column(name = "manually_edited", nullable = false)
     private boolean manuallyEdited;
+
+    @Column(name = "edited_by", length = 120)
+    private String editedBy;
+
+    @Column(name = "edited_at")
+    private Instant editedAt;
 
     @Column(name = "unreadable_reason", length = 500)
     private String unreadableReason;

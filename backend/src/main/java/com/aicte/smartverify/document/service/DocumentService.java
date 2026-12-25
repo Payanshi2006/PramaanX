@@ -1,5 +1,6 @@
 package com.aicte.smartverify.document.service;
 
+import com.aicte.smartverify.application.repository.ApplicationRepository;
 import com.aicte.smartverify.common.exception.ResourceNotFoundException;
 import com.aicte.smartverify.document.dto.DocumentResponseDto;
 import com.aicte.smartverify.document.entity.Document;
@@ -29,6 +30,7 @@ public class DocumentService {
     private static final long DEFAULT_INSTITUTION_ID = 1L;
 
     private final com.aicte.smartverify.anomaly.service.UploadDuplicateCheck duplicateCheck;
+    private final ApplicationRepository applicationRepository;
     private final DocumentRepository documentRepository;
     private final DocumentTypeRepository documentTypeRepository;
     private final DocumentVersionRepository documentVersionRepository;
@@ -46,6 +48,9 @@ public class DocumentService {
     ) {
         if (applicationId == null || applicationId <= 0) {
             throw new DocumentValidationException(HttpStatus.BAD_REQUEST, "Valid applicationId is required");
+        }
+        if (!applicationRepository.existsById(applicationId)) {
+            throw new ResourceNotFoundException("Application", "id", applicationId);
         }
         if (documentTypeCode == null || documentTypeCode.isBlank()) {
             throw new DocumentValidationException(HttpStatus.BAD_REQUEST, "documentTypeCode is required");
@@ -67,6 +72,11 @@ public class DocumentService {
             storedFile = localStorageService.store(inputStream, storageKey);
         } catch (IOException ex) {
             throw new DocumentValidationException(HttpStatus.BAD_REQUEST, "Failed to read uploaded file stream");
+        }
+
+        if (storedFile.sha256Digest() == null || storedFile.sha256Digest().length != 32) {
+            localStorageService.deleteIfExists(storedFile.storageKey());
+            throw new DocumentValidationException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to compute SHA-256 hash for uploaded file");
         }
 
         long resolvedInstitutionId = institutionId != null && institutionId > 0 ? institutionId : DEFAULT_INSTITUTION_ID;
