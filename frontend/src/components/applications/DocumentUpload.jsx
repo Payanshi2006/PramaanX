@@ -10,6 +10,7 @@ import { validateUpload } from '../../utils/uploadValidation.js';
 export default function DocumentUpload({
   applicationId,
   documentTypes = [],
+  existingDocuments = [],
   onUploaded,
   onPreviewFile,
   disabled = false,
@@ -24,14 +25,31 @@ export default function DocumentUpload({
   const [pending, setPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  const [duplicateWarning, setDuplicateWarning] = useState('');
 
   useEffect(() => () => controllerRef.current?.abort(), []);
+
+  function findDuplicateFilename(candidate) {
+    if (!candidate?.name || !Array.isArray(existingDocuments)) return null;
+    const normalized = candidate.name.trim().toLowerCase();
+    return (
+      existingDocuments.find(
+        (doc) => doc?.originalFilename && doc.originalFilename.trim().toLowerCase() === normalized
+      ) || null
+    );
+  }
 
   function pickFile(candidate) {
     setFile(candidate || null);
     setErrors((current) => ({ ...current, file: undefined }));
     setErrorMessage('');
     setSuccessMessage('');
+    const duplicate = findDuplicateFilename(candidate);
+    setDuplicateWarning(
+      duplicate
+        ? `A file named "${duplicate.originalFilename}" is already uploaded. Uploading again will create a new version.`
+        : ''
+    );
   }
 
   function handleDrop(event) {
@@ -68,17 +86,23 @@ export default function DocumentUpload({
         },
       });
       setFile(null);
+      setDuplicateWarning('');
       if (inputRef.current) inputRef.current.value = '';
       setSuccessMessage('Document uploaded successfully.');
       onUploaded?.(uploaded);
     } catch (error) {
       if (controllerRef.current.signal.aborted) return;
       const failure = getResourceError(error, ['file', 'documentTypeCode']);
-      setErrorMessage(
-        error.response?.status === 413
-          ? 'The selected file exceeds the server upload limit.'
-          : failure.message
-      );
+      const status = error.response?.status;
+      if (status === 413) {
+        setErrorMessage('The selected file exceeds the server upload limit.');
+      } else if (status === 409) {
+        setErrorMessage(
+          failure.message || 'A document with the same filename already exists. Rename the file or upload a new version.'
+        );
+      } else {
+        setErrorMessage(failure.message);
+      }
       setErrors(failure.fields || {});
     } finally {
       setPending(false);
@@ -100,6 +124,11 @@ export default function DocumentUpload({
       {successMessage && (
         <div className="alert alert-success py-2" role="status">
           {successMessage}
+        </div>
+      )}
+      {duplicateWarning && (
+        <div className="alert alert-warning py-2" role="alert">
+          {duplicateWarning}
         </div>
       )}
       {errorMessage && (
