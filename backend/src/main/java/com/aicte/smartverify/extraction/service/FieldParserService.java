@@ -37,14 +37,11 @@ public class FieldParserService {
             Pattern.compile("(?im)(?:valid\\s+(?:upto|up\\s+to|till|until)|expiry\\s+date|date\\s+of\\s+expiry|expires\\s+on|expiration\\s+date)\\s*[:\\-]?\\s*([0-9]{1,4}[/\\-.][0-9]{1,2}[/\\-.][0-9]{1,4}|[0-9]{1,2}\\s+[A-Za-z]{3,9},?\\s+[0-9]{4}|[A-Za-z]{3,9}\\s+[0-9]{1,2},?\\s+[0-9]{4})")
     );
 
-    private static final List<Pattern> CERT_NUMBER_FALLBACK_PATTERNS = List.of(
-            Pattern.compile("(?im)(?:certificate\\s*(?:no\\.?|number|#)|cert\\s*(?:no\\.?|#)|approval\\s*(?:no\\.?|number)|ref(?:erence)?\\s*(?:no\\.?|number))\\s*[:\\-]?\\s*([A-Z0-9][A-Z0-9/_\\-.]{3,40})")
-    );
-
     private static final int MAX_INSTITUTION_LENGTH = 180;
     private static final int MAX_ADDRESS_LENGTH = 300;
 
     private final DateParserUtil dateParserUtil;
+    private final CertificateNumberExtractor certificateNumberExtractor;
 
     public ParsedFields parse(String rawText) {
         if (rawText == null || rawText.isBlank()) {
@@ -56,7 +53,7 @@ public class FieldParserService {
 
         String institutionName = cleanValue(firstMatch(normalized, INSTITUTION_PATTERNS), MAX_INSTITUTION_LENGTH);
         String address = extractAddress(normalized);
-        String certificateNumber = cleanValue(firstMatch(normalized, CERT_NUMBER_FALLBACK_PATTERNS), 64);
+        String certificateNumber = certificateNumberExtractor.extract(normalized).orElse(null);
 
         LocalDate issueDate = dateParserUtil.parse(extractIssueDateRaw(normalized)).orElse(null);
         LocalDate expiryDate = dateParserUtil.parse(extractExpiryDateRaw(normalized)).orElse(null);
