@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @RequestMapping("/api")
 public class AnomalyController {
-    private final CrossDocumentService service;
+    private final ApplicationAnalysis service;
 
     private static void requireReviewer(Authentication auth) {
         if (auth == null || auth.getAuthorities().stream().noneMatch(a ->
@@ -20,7 +20,7 @@ public class AnomalyController {
     }
 
     @PostMapping("/validation/{applicationId}/analyze")
-    public ApiResponse<CrossDocumentService.Summary> analyze(@PathVariable long applicationId, Authentication auth) {
+    public ApiResponse<ApplicationAnalysis.Summary> analyze(@PathVariable long applicationId, Authentication auth) {
         requireReviewer(auth);
         return ApiResponse.success(service.analyze(applicationId));
     }

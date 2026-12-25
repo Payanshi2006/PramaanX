@@ -25,10 +25,12 @@ public class CrossDocumentService {
     private final AnomalyRepository anomalies;
 
     public record Summary(int documentsChecked, int skipped, int pairsChecked, int newFindings) {}
-    private record Source(long id, long extractionId, Map<String, String> fields) {}
+    record Source(long id, long extractionId, Map<String, String> fields) {}
+
+    record Plan(Summary summary, List<Source> sources) {}
 
     @Transactional
-    public Summary analyze(long applicationId) {
+    Plan analyze(long applicationId) {
         if (em.find(Application.class, applicationId, LockModeType.PESSIMISTIC_WRITE) == null)
             throw new ResourceNotFoundException("Application not found");
         var sources = new ArrayList<Source>();
@@ -53,13 +55,17 @@ public class CrossDocumentService {
             }
         }
         int n = sources.size();
-        return new Summary(n, active.size() - n, n * (n - 1) / 2, added);
+        return new Plan(new Summary(n, active.size() - n, n * (n - 1) / 2, added), sources);
+    }
+
+    static String ruleKey(Source left, Source right) {
+        return "f2-" + Long.toString(left.extractionId(), 36) + "-" + Long.toString(right.extractionId(), 36);
     }
 
     private int compare(Source left, Source right) {
         var method = DocumentComparison.Method.FIELDS;
         // A corrected extraction must be rechecked even when the underlying upload is unchanged.
-        String rule = "f2-" + Long.toString(left.extractionId(), 36) + "-" + Long.toString(right.extractionId(), 36);
+        String rule = ruleKey(left, right);
         if (comparisons.findByLeftVersionIdAndRightVersionIdAndMethodAndRuleVersion(
                 left.id(), right.id(), method, rule).isPresent()) return 0;
         var pair = new DocumentComparison();

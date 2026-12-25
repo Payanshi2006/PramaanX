@@ -24,6 +24,11 @@ public class GeminiAnalysisService {
 
     public Output analyze(long documentVersionId, Map<String, GeminiInput> fields) {
         var result = comparison.run(fields);
+        var analysis = save(documentVersionId, result);
+        return new Output(analysis.getRunStatus(), result.json(), result.error());
+    }
+
+    AiAnalysis save(long documentVersionId, GeminiComparison.Result result) {
         var analysis = new AiAnalysis();
         analysis.setDocumentVersionId(documentVersionId);
         analysis.setModelName(comparison.modelName());
@@ -32,6 +37,6 @@ public class GeminiAnalysisService {
         analysis.setResultJson(result.json());
         analysis.setErrorCode(result.error());
         repository.save(analysis);
-        return new Output(analysis.getRunStatus(), result.json(), result.error());
+        return analysis;
     }
 }
