@@ -9,11 +9,11 @@ export function createActivityApi(api = client) {
     async summary({ signal } = {}) { return unwrapResource(await api.get('/dashboard/summary', { signal })); },
     async types({ signal } = {}) { return unwrapList(await api.get('/document-types', { signal })); },
     async documents(id, { signal } = {}) { return unwrapList(await api.get(`/applications/${recordId(id)}/documents`, { signal })); },
-    async upload(id, file, documentTypeCode) {
+    async upload(id, file, documentTypeCode, { signal, onUploadProgress } = {}) {
       const form = new FormData();
       form.append('file', file);
       form.append('documentTypeCode', documentTypeCode);
-      return unwrapResource(await api.post(`/applications/${recordId(id)}/documents`, form, { timeout: 120000 }));
+      return unwrapResource(await api.post(`/applications/${recordId(id)}/documents`, form, { timeout: 120000, signal, onUploadProgress }));
     },
   };
 }
