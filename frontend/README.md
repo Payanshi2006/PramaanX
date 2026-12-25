@@ -110,3 +110,74 @@ preview need that origin allowed in CORS. Use the 5173 dev server for integratio
 
 Automated unit tests use isolated adapters/storage. Browser acceptance can also be
 run with controlled API fixtures; those checks do not replace a live MySQL/backend run.
+
+
+## M5 Day 3: institution and applications
+
+Protected routes `/institution`, `/applications` and `/applications/:applicationId`
+provide institution profile creation/editing, an application list, combined search
+and status filters, shareable URL state, ten-row client pagination, draft creation
+and a metadata detail shell. The Institution dashboard links directly to these
+screens. Known application statuses use a shared text-and-color StatusBadge;
+unknown statuses remain readable and neutral.
+
+The native create dialog traps focus, supports Escape/Cancel while idle, restores
+focus when closed, and prevents duplicate submissions while saving. Forms validate
+locally and preserve values with server field errors. Data loads are cancelled on
+navigation, and old responses cannot replace newer screens. Empty, offline, 403,
+404, loading and retry states are explicit. Lists and dialogs work on mobile;
+wide tables scroll inside their own labeled keyboard-focusable region.
+
+Important integration status: Institution/Application controllers are absent in
+the inspected backend baseline. Institution requests follow the shared contract;
+application fields/routes are a **proposal to confirm with M1**, documented in
+[Day 3 API handoff](docs/day3-api-handoff.md). Actual persistence needs those real
+endpoints. The frontend never substitutes sample applications or a fake save.
+No backend modules, schema, auth policy or dependencies are changed by this work.
+
+Day 3 acceptance: check institution add/edit and 400 field errors; combine list
+search/status then refresh and open/back from details; create a valid draft and
+confirm the server's ID/status; test empty institutions, missing applications,
+offline retry, duplicate-click protection, dialog focus/Escape and mobile tables.
+Document/extraction/verification tabs are deliberately pending later integration.
+
+
+## M5 Day 4 activity workspace
+
+Application Detail now includes keyboard-accessible Overview, Documents and Audit
+timeline tabs, while preserving M3's reviewer anomaly panel. Uploads use active
+server document types and M2's PDF/JPG/PNG storage/versioning flow through the new
+application-scoped authenticated endpoint. File type/size checks are advisory in
+the browser; the backend remains authoritative. No uploader/institution IDs come
+from the browser. Upload success refreshes documents and notification counts.
+
+Audit history is paginated, newest-first and retryable. The notification control
+shows the recipient's inbox, unread count, paginated history and per-item read
+actions. Marking read refreshes counts; failures preserve the previous state.
+Dashboard cards/charts now request real summary counts and never fall back to sample
+records. Empty, loading and unavailable states are distinct.
+
+See the shared API contract for ownership rules, payloads and bounded pagination.
+Backend JPA creates the new audit_logs and notifications tables via the existing
+ddl-auto=update development setting; production migrations remain a deployment task.
+Uploads through this new route are audited. Auth, extraction, analysis and review
+events are not silently presented as already integrated; later owners can call
+AuditService/NotificationService explicitly in their own transactions.
+
+
+## M5 Day 5 consolidated integration
+
+Application Detail now has Overview, Documents, Extraction review, Anomalies,
+Compliance, Verification history and Audit timeline sections. Tab/document/audit
+page state survives refresh through query parameters. Anomalies remain reviewer-only.
+Upload byte progress, authenticated original-file downloads, saved version-aware
+extraction review and actual source-check history/actions use existing module APIs.
+Unknown/unavailable/manual-review states never become successful verification.
+
+Dashboard validates total/status consistency, refreshes on activity/focus/visibility,
+and provides an accessible status table with links into filtered application lists.
+Notifications include the bell indicator, page-level read actions and contextual links.
+
+See [Day 5 walkthrough](../docs/m5-day5-walkthrough.md) for acceptance steps and
+current boundaries: compliance evaluation and structured-field correction are still
+pending backend work. No successful live end-to-end claim is made without that work.

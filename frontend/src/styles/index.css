@@ -2,8 +2,8 @@
 body { margin: 0; background: #f5f7fa; color: #172c43; }
 a { text-underline-offset: 3px; }
 :focus-visible { outline: 3px solid #197b68; outline-offset: 4px; }
-.skip-link { position: fixed; top: -80px; left: 16px; z-index: 100; background: white; padding: 12px; }
-.skip-link:focus { top: 12px; }
+.skip-link { position: fixed; top: -80px; left: 16px; z-index: 100; background: white; padding: 12px; opacity: 0; pointer-events: none; }
+.skip-link:focus { top: 12px; opacity: 1; pointer-events: auto; }
 .topbar { min-height: 84px; background: white; border-bottom: 1px solid #e1e7ee; display: flex; justify-content: space-between; align-items: center; padding: 16px 30px; gap: 16px; }
 .brand { display: flex; align-items: center; gap: 12px; color: #132c49; font-size: 1.4rem; font-weight: 750; text-decoration: none; }
 .brand-mark { background: #173b4a; color: white; border-radius: 12px; width: 42px; height: 46px; display: grid; place-items: center; }
@@ -73,3 +73,46 @@ h1 { font-size: clamp(1.65rem, 3vw, 2rem); font-weight: 700; letter-spacing: -.0
 .account-summary { display: flex; flex-direction: column; align-items: flex-end; max-width: min(40vw, 240px); }
 .account-name { font-size: .85rem; font-weight: 600; overflow-wrap: anywhere; }
 .account-role { font-size: .62rem; color: #547065; letter-spacing: .08em; }
+
+
+/* Institution and application workspace */
+.profile-picker { flex: 1; min-width: 210px; max-width: 520px; }
+.application-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
+.application-filters > div { min-width: 170px; }
+.application-search { flex: 1; }
+.application-table-region { position: relative; }
+.application-table { min-width: 760px; }
+.application-table th { background: #edf3f5; color: #43566b; font-size: .75rem; font-weight: 650; white-space: nowrap; padding: 16px; }
+.application-table td { font-size: .85rem; padding: 18px 16px; }
+.application-title { display: inline-block; font-weight: 650; max-width: 290px; overflow-wrap: anywhere; }
+.application-dialog { width: min(620px, calc(100% - 32px)); max-height: calc(100dvh - 40px); border: 1px solid #dce5ea; border-radius: 14px; padding: 28px; background: #fff; color: #172c43; box-shadow: 0 20px 80px #122b4545; overflow-y: auto; }
+.application-dialog::backdrop { background: #142d43a8; }
+.application-dialog .btn-close { flex-shrink: 0; }
+.application-metadata dt { color: #667487; font-size: .78rem; font-weight: 500; margin-bottom: 6px; }
+.application-metadata dd { font-size: .95rem; margin-bottom: 24px; overflow-wrap: anywhere; }
+.application-description { white-space: pre-wrap; }
+@media (max-width: 767px) {
+  .application-filters > div { width: 100%; }
+  .application-dialog { padding: 22px 18px; }
+  .application-metadata dd { margin-bottom: 18px; }
+}
+
+
+.application-tabs { display: flex; flex-wrap: wrap; gap: 10px; }
+.document-filename { overflow-wrap: anywhere; }
+.audit-timeline { list-style: none; }
+.audit-timeline li { border-left: 3px solid #bad7cb; padding: 0 0 24px 18px; margin-left: 5px; overflow-wrap: anywhere; }
+.audit-timeline li:last-child { padding-bottom: 0; }
+.notification-control { position: relative; }
+.notification-panel { position: absolute; top: calc(100% + 12px); right: 0; width: min(360px, calc(100vw - 32px)); max-height: 70vh; overflow-y: auto; z-index: 1050; overflow-wrap: anywhere; }
+.notification-item { border-bottom: 1px solid #e1e7ee; padding: 14px 0; }
+.notification-item:last-child { border: 0; }
+@media (max-width: 767px) {
+  .notification-panel { position: fixed; top: 140px; left: 16px; right: 16px; width: auto; max-height: calc(100dvh - 160px); }
+}
+
+
+.extracted-text { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 440px; overflow-y: auto; background: #f4f7f8; border: 1px solid #e1e7ee; border-radius: 8px; padding: 16px; font-size: .84rem; }
+.application-tabs { align-items: stretch; }
+.application-tabs .btn { white-space: nowrap; }
+@media (max-width: 767px) { .application-tabs { gap: 8px; } .application-tabs .btn { font-size: .82rem; padding: 9px 12px; } }

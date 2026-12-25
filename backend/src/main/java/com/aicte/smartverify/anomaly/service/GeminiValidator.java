@@ -11,13 +11,23 @@ final class GeminiValidator {
                     DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
 
     static String validate(String response, Map<String, GeminiInput> fields) {
-        var candidates = JSON.readTree(response).path("candidates");
+        require(response != null && !response.isBlank() && response.length() <= 262144);
+        var candidates = JSON.readTree(response.strip().replaceFirst("^\\uFEFF", "")).path("candidates");
         require(candidates.isArray() && candidates.size() == 1);
         var candidate = candidates.get(0);
         require("STOP".equals(candidate.path("finishReason").asString("")));
         var parts = candidate.path("content").path("parts");
-        require(parts.isArray() && parts.size() == 1 && parts.get(0).path("text").isString());
-        var root = JSON.readTree(parts.get(0).get("text").asString());
+        require(parts.isArray() && !parts.isEmpty());
+        var body = new StringBuilder();
+        for (var part : parts) {
+            require(part.path("text").isString() && !part.path("thought").asBoolean(false));
+            body.append(part.get("text").asString());
+        }
+        String payload = body.toString().strip().replaceFirst("^\\uFEFF", "").strip();
+        if (payload.startsWith("```json") && payload.endsWith("```"))
+            payload = payload.substring(7, payload.length() - 3).strip();
+        require(payload.startsWith("{") && payload.endsWith("}"));
+        var root = JSON.readTree(payload);
         require(root.isObject() && root.size() == 2 && root.path("version").isString()
                 && GeminiPrompt.VERSION.equals(root.get("version").asString()));
         var findings = root.path("findings");

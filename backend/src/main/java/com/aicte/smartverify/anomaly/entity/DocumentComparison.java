@@ -25,4 +25,8 @@ public class DocumentComparison extends AuditedEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 16)
     private Outcome outcome;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "advisory_analysis_id")
+    private AiAnalysis advisoryAnalysis;
 }

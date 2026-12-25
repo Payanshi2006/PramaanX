@@ -47,6 +47,9 @@ class DocumentServiceTest {
     @Mock
     private LocalStorageService localStorageService;
 
+    @Mock
+    private com.aicte.smartverify.anomaly.service.UploadDuplicateCheck duplicateCheck;
+
     @InjectMocks
     private DocumentService documentService;
 
@@ -82,6 +85,7 @@ class DocumentServiceTest {
 
         ArgumentCaptor<DocumentVersion> versionCaptor = ArgumentCaptor.forClass(DocumentVersion.class);
         verify(documentVersionRepository).save(versionCaptor.capture());
+        verify(duplicateCheck).register(versionCaptor.getValue());
         assertEquals(1, versionCaptor.getValue().getVersionNumber());
         assertEquals("2026/12/uuid.pdf", versionCaptor.getValue().getStorageKey());
     }
