@@ -10,6 +10,7 @@ import com.aicte.smartverify.document.service.DocumentAccessGuard;
 import com.aicte.smartverify.document.service.LocalStorageService;
 import com.aicte.smartverify.extraction.dto.ExtractedDataResponse;
 import com.aicte.smartverify.extraction.dto.ParsedFields;
+import com.aicte.smartverify.extraction.dto.UpdateExtractedDataRequest;
 import com.aicte.smartverify.extraction.entity.ExtractedData;
 import com.aicte.smartverify.extraction.entity.ExtractionMethod;
 import com.aicte.smartverify.extraction.entity.ExtractionStatus;
@@ -18,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 
@@ -34,6 +36,7 @@ public class DocumentExtractionService {
     private final TextExtractionService textExtractionService;
     private final ScannedPdfDetector scanDetector;
     private final FieldParserService fieldParserService;
+    private final ConfidenceScoreCalculator confidenceScoreCalculator;
     private final UnreadableScanFlagger unreadableScanFlagger;
     private final DocumentAccessGuard accessGuard;
 
@@ -91,5 +94,59 @@ public class DocumentExtractionService {
         ExtractedData saved = extractedDataRepository.save(data);
         documentRepository.updateStatus(documentId, version, finalStatus);
         return ExtractedDataResponse.from(saved);
+    }
+
+    @Transactional
+    public ExtractedDataResponse updateExtractedData(
+            Long documentId, UpdateExtractedDataRequest request, Authentication authentication) {
+        Document document = documentRepository.findById(documentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Document", "id", documentId));
+        accessGuard.requireAccess(document, authentication);
+
+        ExtractedData data = extractedDataRepository
+                .findFirstByDocumentIdOrderByCreatedAtDescIdDesc(documentId)
+                .orElseThrow(() -> new ResourceNotFoundException("ExtractedData", "documentId", documentId));
+
+        if (request.institutionName() != null) {
+            data.setInstitutionName(blankToNull(request.institutionName()));
+        }
+        if (request.certificateNumber() != null) {
+            data.setCertificateNumber(blankToNull(request.certificateNumber()));
+        }
+        data.setIssueDate(request.issueDate());
+        data.setExpiryDate(request.expiryDate());
+        if (request.address() != null) {
+            data.setAddress(blankToNull(request.address()));
+        }
+        if (request.rawText() != null) {
+            data.setRawText(request.rawText());
+        }
+
+        data.setManuallyEdited(true);
+        double recalculated = confidenceScoreCalculator.calculate(
+                data.getRawText(),
+                data.getInstitutionName(),
+                data.getCertificateNumber(),
+                data.getIssueDate(),
+                data.getExpiryDate(),
+                data.getAddress()
+        );
+        data.setConfidenceScore(recalculated);
+        data.setLowConfidence(confidenceScoreCalculator.isLowConfidence(recalculated));
+        if (data.getIssueDate() != null && data.getExpiryDate() != null
+                && !data.getExpiryDate().isBefore(data.getIssueDate())) {
+            data.setReadable(true);
+            data.setUnreadableReason(null);
+        }
+
+        return ExtractedDataResponse.from(extractedDataRepository.save(data));
+    }
+
+    private String blankToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }
