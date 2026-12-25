@@ -14,6 +14,7 @@ function Evidence({ value }) {
 }
 
 function ReviewModal({ row, busy, error, onClose, onSubmit }) {
+  const [comment, setComment] = useState('');
   const dialog = useRef(null);
   useEffect(() => {
     const element = dialog.current;
@@ -36,11 +37,15 @@ function ReviewModal({ row, busy, error, onClose, onSubmit }) {
       <select name="status" id="decision" className="form-select mb-3" required>
         {transitions[row.status].map(status => <option key={status} value={status}>{labels[status]}</option>)}
       </select>
-      <input name="reason" className="form-control" aria-label="Review reason" placeholder="Reason" required maxLength={1000} />
+      <label htmlFor="review-comment" className="form-label">Reviewer comment (required)</label>
+      <textarea id="review-comment" name="reason" rows={4} className="form-control" required
+        value={comment} maxLength={1000} onChange={event => setComment(event.target.value)}
+        placeholder="Explain the evidence behind your decision" />
+      <div className="text-end small text-secondary">{comment.length}/1000</div>
       {error && <p role="alert" className="text-danger mt-2">{error}</p>}
       <div className="d-flex gap-2 justify-content-end mt-4">
         <button type="button" className="btn btn-light" disabled={busy} onClick={onClose}>Cancel</button>
-        <button className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : 'Save review'}</button>
+        <button className="btn btn-primary" disabled={busy || !comment.trim()}>{busy ? 'Saving…' : 'Save review'}</button>
       </div>
     </form>
   </dialog>;
