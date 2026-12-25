@@ -163,3 +163,21 @@ ddl-auto=update development setting; production migrations remain a deployment t
 Uploads through this new route are audited. Auth, extraction, analysis and review
 events are not silently presented as already integrated; later owners can call
 AuditService/NotificationService explicitly in their own transactions.
+
+
+## M5 Day 5 consolidated integration
+
+Application Detail now has Overview, Documents, Extraction review, Anomalies,
+Compliance, Verification history and Audit timeline sections. Tab/document/audit
+page state survives refresh through query parameters. Anomalies remain reviewer-only.
+Upload byte progress, authenticated original-file downloads, saved version-aware
+extraction review and actual source-check history/actions use existing module APIs.
+Unknown/unavailable/manual-review states never become successful verification.
+
+Dashboard validates total/status consistency, refreshes on activity/focus/visibility,
+and provides an accessible status table with links into filtered application lists.
+Notifications include the bell indicator, page-level read actions and contextual links.
+
+See [Day 5 walkthrough](../docs/m5-day5-walkthrough.md) for acceptance steps and
+current boundaries: compliance evaluation and structured-field correction are still
+pending backend work. No successful live end-to-end claim is made without that work.

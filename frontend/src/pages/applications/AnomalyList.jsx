@@ -32,7 +32,7 @@ function Evidence({ row }) {
       const mask = masks?.leftVersionId === doc.versionId ? masks.left :
         masks?.rightVersionId === doc.versionId ? masks.right : null;
       return <button key={doc.versionId} type="button" className="btn btn-link btn-sm p-0"
-        onClick={() => download(doc)}>Download document #{doc.documentId} · v{doc.versionNumber}
+        onClick={() => download(doc)}>Download document #{doc.documentId} / v{doc.versionNumber}
         {typeof mask === 'string' && ' (' + mask + ')'}</button>;
     })}
     {error && <span className="text-danger small" role="alert">{error}</span>}
@@ -58,10 +58,11 @@ function ReviewModal({ row, busy, error, onClose, onSubmit }) {
       event.preventDefault();
       const fields = new FormData(event.currentTarget);
       const reason = fields.get('reason').trim();
+      if (busy || !reason) return;
       onSubmit('/anomalies/' + row.id + '/review', { reason, status: fields.get('status') });
     }}>
       <h2 id="review-title" className="h5">Review finding #{row.id}</h2>
-      <p><Advisory row={row} /> {row.field?.replaceAll('_', ' ')} · {row.type.replaceAll('_', ' ')}</p>
+      <p><Advisory row={row} /> {row.field?.replaceAll('_', ' ')} / {row.type.replaceAll('_', ' ')}</p>
       <Evidence row={row} />
       <label className="form-label" htmlFor="decision">Decision</label>
       <select name="status" id="decision" className="form-select mb-3" required>
@@ -75,13 +76,13 @@ function ReviewModal({ row, busy, error, onClose, onSubmit }) {
       {error && <p role="alert" className="text-danger mt-2">{error}</p>}
       <div className="d-flex gap-2 justify-content-end mt-4">
         <button type="button" className="btn btn-light" disabled={busy} onClick={onClose}>Cancel</button>
-        <button className="btn btn-primary" disabled={busy || !comment.trim()}>{busy ? 'Saving…' : 'Save review'}</button>
+        <button className="btn btn-primary" disabled={busy || !comment.trim()}>{busy ? 'Saving...' : 'Save review'}</button>
       </div>
     </form>
   </dialog>;
 }
 
-export default function AnomalyList({ id }) {
+export default function AnomalyList({ id, onChanged }) {
   const load = useCallback(async signal => unwrapList(await client.get('/anomalies/' + id, { signal })), [id]);
   const result = useResource(load);
   const [selected, setSelected] = useState(null);
@@ -90,6 +91,7 @@ export default function AnomalyList({ id }) {
   const [summary, setSummary] = useState('');
 
   async function submit(path, body) {
+    if (busy) return;
     setBusy(true);
     setError('');
     setSummary('');
@@ -101,6 +103,7 @@ export default function AnomalyList({ id }) {
         (data.aiFailures ? ' Advisory AI unavailable for ' + data.aiFailures + ' checks. Local findings saved.' : '') + (data.pairsChecked ? '' : ' Two readable extractions with labeled fields are required.'));
       setSelected(null);
       result.retry();
+      onChanged?.();
     } catch (err) {
       setError(getResourceError(err).message);
     } finally {
@@ -116,7 +119,7 @@ export default function AnomalyList({ id }) {
     </div>
     {summary && <p role="status">{summary}</p>}
     {!selected && error && <p role="alert" className="text-danger">{error}</p>}
-    {result.status === 'loading' && <p role="status">Loading findings…</p>}
+    {result.status === 'loading' && <p role="status">Loading findings...</p>}
     {result.status === 'error' && <p role="alert">{getResourceError(result.error).message}
       <button className="btn btn-link" onClick={result.retry}>Retry</button></p>}
     {result.data?.length === 0 && <p className="text-secondary mb-0">No findings recorded.</p>}
@@ -124,7 +127,7 @@ export default function AnomalyList({ id }) {
       <div className="d-flex flex-wrap gap-2 align-items-center mb-2">
         <span className={'badge text-bg-' + ({ HIGH: 'danger', MEDIUM: 'warning', LOW: 'secondary' }[row.severity])}>{row.severity}</span>
         <Advisory row={row} />
-        <strong>{row.field?.replaceAll('_', ' ')} · {row.type.replaceAll('_', ' ')}</strong>
+        <strong>{row.field?.replaceAll('_', ' ')} / {row.type.replaceAll('_', ' ')}</strong>
         <span className="ms-auto small">{row.status.replaceAll('_', ' ')}</span>
       </div>
       <Evidence row={row} />

@@ -239,3 +239,20 @@ This phase records uploads through the new nested route only. Legacy M2 endpoint
 remain for compatibility; other modules should call AuditService in their own
 authenticated workflows in later phases. Earlier operations are not backfilled.
 No default document types are invented or seeded: configure active types before upload.
+
+
+## M5 Day 5 saved extraction review
+
+GET `/api/applications/{applicationId}/extractions` returns an ApiResponse array of
+`{document:DocumentResponseDto, extraction:ExtractedDataResponse|null, currentVersion:boolean}`.
+It uses the M5 application access check plus M2 document visibility policy. Reading
+does not run OCR, save text or fabricate fields. `currentVersion` requires a matching
+saved DocumentVersion ID; missing/old matches are not current.
+
+The frontend uses existing POST `/api/documents/{id}/extract`, authenticated GET
+`/api/documents/{id}/download`, GET `/api/verification/{id}/history` and multipart
+POST `/api/verification/{id}/upload` (applicationId + stored file). No identity or QR
+test override is supplied by the UI. Compliance integration still awaits M4's
+`GET /api/compliance/{applicationId}` result endpoint; see the Day 5 walkthrough.
+Application tabs use `tab`, document selection uses `doc`, audit pagination uses
+`auditPage`; these client query keys do not modify backend authorization.
