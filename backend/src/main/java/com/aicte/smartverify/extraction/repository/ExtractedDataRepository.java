@@ -7,5 +7,8 @@ import java.util.Optional;
 
 public interface ExtractedDataRepository extends JpaRepository<ExtractedData, Long> {
 
+    Optional<ExtractedData> findFirstByDocumentIdAndDocumentVersionIdOrderByCreatedAtDescIdDesc(
+            Long documentId, Long documentVersionId);
+
     Optional<ExtractedData> findFirstByDocumentIdOrderByCreatedAtDescIdDesc(Long documentId);
 }

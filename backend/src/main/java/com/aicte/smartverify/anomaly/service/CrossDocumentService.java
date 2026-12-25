@@ -25,10 +25,12 @@ public class CrossDocumentService {
     private final AnomalyRepository anomalies;
 
     public record Summary(int documentsChecked, int skipped, int pairsChecked, int newFindings) {}
-    private record Source(long id, Map<String, String> fields) {}
+    record Source(long id, long extractionId, Map<String, String> fields) {}
+
+    record Plan(Summary summary, List<Source> sources) {}
 
     @Transactional
-    public Summary analyze(long applicationId) {
+    Plan analyze(long applicationId) {
         if (em.find(Application.class, applicationId, LockModeType.PESSIMISTIC_WRITE) == null)
             throw new ResourceNotFoundException("Application not found");
         var sources = new ArrayList<Source>();
@@ -38,12 +40,12 @@ public class CrossDocumentService {
             var version = versions.findByDocumentIdAndVersionNumber(doc.getId(), doc.getCurrentVersion());
             if (version.isEmpty()) continue;
             Long id = version.get().getId();
-            extractions.findFirstByDocumentIdOrderByCreatedAtDescIdDesc(doc.getId())
-                    .filter(row -> id.equals(row.getDocumentVersionId()) && row.isReadable()
+            extractions.findFirstByDocumentIdAndDocumentVersionIdOrderByCreatedAtDescIdDesc(doc.getId(), id)
+                    .filter(row -> row.isReadable()
                             && row.getExtractionStatus() == ExtractionStatus.COMPLETED)
-                    .map(row -> FieldRules.extract(row.getRawText()))
-                    .filter(fields -> !fields.isEmpty())
-                    .ifPresent(fields -> sources.add(new Source(id, fields)));
+                    .map(row -> new Source(id, row.getId(), FieldRules.extract(row.getRawText())))
+                    .filter(source -> !source.fields().isEmpty())
+                    .ifPresent(sources::add);
         }
         sources.sort(Comparator.comparingLong(Source::id));
         int added = 0;
@@ -53,12 +55,17 @@ public class CrossDocumentService {
             }
         }
         int n = sources.size();
-        return new Summary(n, active.size() - n, n * (n - 1) / 2, added);
+        return new Plan(new Summary(n, active.size() - n, n * (n - 1) / 2, added), sources);
+    }
+
+    static String ruleKey(Source left, Source right) {
+        return "f2-" + Long.toString(left.extractionId(), 36) + "-" + Long.toString(right.extractionId(), 36);
     }
 
     private int compare(Source left, Source right) {
         var method = DocumentComparison.Method.FIELDS;
-        String rule = "fields-v1";
+        // A corrected extraction must be rechecked even when the underlying upload is unchanged.
+        String rule = ruleKey(left, right);
         if (comparisons.findByLeftVersionIdAndRightVersionIdAndMethodAndRuleVersion(
                 left.id(), right.id(), method, rule).isPresent()) return 0;
         var pair = new DocumentComparison();
