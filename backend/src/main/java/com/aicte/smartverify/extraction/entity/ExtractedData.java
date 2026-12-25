@@ -17,6 +17,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.Instant;
+import java.time.LocalDate;
 
 @Getter
 @Setter
@@ -52,6 +53,33 @@ public class ExtractedData extends BaseEntity {
 
     @Column(name = "raw_text", columnDefinition = "LONGTEXT")
     private String rawText;
+
+    @Column(name = "institution_name", length = 180)
+    private String institutionName;
+
+    @Column(name = "certificate_number", length = 64)
+    private String certificateNumber;
+
+    @Column(name = "issue_date")
+    private LocalDate issueDate;
+
+    @Column(name = "expiry_date")
+    private LocalDate expiryDate;
+
+    @Column(name = "address", length = 300)
+    private String address;
+
+    @Column(name = "confidence_score")
+    private Double confidenceScore;
+
+    @Column(name = "low_confidence", nullable = false)
+    private boolean lowConfidence;
+
+    @Column(name = "manually_edited", nullable = false)
+    private boolean manuallyEdited;
+
+    @Column(name = "unreadable_reason", length = 500)
+    private String unreadableReason;
 
     @Column(name = "readable", nullable = false)
     private boolean readable;

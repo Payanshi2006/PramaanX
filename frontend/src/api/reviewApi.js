@@ -5,6 +5,7 @@ export function createReviewApi(api = client) {
   return {
     async extractions(applicationId, { signal } = {}) { return unwrapList(await api.get(`/applications/${recordId(applicationId)}/extractions`, { signal })); },
     async extract(documentId, { signal } = {}) { return unwrapResource(await api.post(`/documents/${recordId(documentId)}/extract`, undefined, { signal, timeout: 120000 })); },
+    async updateExtractedData(documentId, payload, { signal } = {}) { return unwrapResource(await api.put(`/documents/${recordId(documentId)}/extracted-data`, payload, { signal })); },
     async download(documentId, { signal } = {}) { return (await api.get(`/documents/${recordId(documentId)}/download`, { responseType: 'blob', signal })).data; },
     async compliance(applicationId, { signal } = {}) { return unwrapList(await api.get(`/compliance/${recordId(applicationId)}`, { signal })); },
     async verifyStored(applicationId, document, { signal } = {}) {
