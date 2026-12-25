@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import useWorkspaceParams from '../../hooks/useWorkspaceParams.js';
 import api from '../../api/reviewApi.js';
 import { getResourceError } from '../../api/resourceData.js';
 import { selectedDocument } from '../../config/applicationSections.js';
@@ -9,12 +9,13 @@ import StatePanel from '../StatePanel.jsx';
 import DocumentPicker from './DocumentPicker.jsx';
 
 export default function ExtractionReviewPanel({ applicationId }) {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useWorkspaceParams();
   const load = useCallback((signal) => api.extractions(applicationId, { signal }), [applicationId]);
   const reviews = useResource(load);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState('');
   const controller = useRef(null);
+  const heading = useRef(null);
   useEffect(() => () => controller.current?.abort(), []);
   const rows = reviews.data || [];
   const document = selectedDocument(rows.map((row) => row.document), params.get('doc'));
@@ -24,12 +25,12 @@ export default function ExtractionReviewPanel({ applicationId }) {
     if (pending || !document) return;
     setPending(true); setMessage('');
     controller.current = new AbortController();
-    try { await api.extract(document.id, { signal: controller.current.signal }); reviews.retry(); announceActivityChange(); }
+    try { await api.extract(document.id, { signal: controller.current.signal }); heading.current?.focus(); reviews.retry(); announceActivityChange(); }
     catch (error) { if (!controller.current.signal.aborted) setMessage(getResourceError(error).message); }
     finally { setPending(false); }
   }
 
-  return <section aria-labelledby="extraction-title"><h2 className="h4" id="extraction-title">Extraction review</h2>
+  return <section aria-labelledby="extraction-title"><h2 ref={heading} tabIndex={-1} className="h4" id="extraction-title">Extraction review</h2>
     <p className="text-secondary">Review extracted text against the original document. Text correction tools will be connected in a later phase.</p>
     {message && <div className="alert alert-danger" role="alert">{message}</div>}
     {reviews.status === 'loading' ? <StatePanel title="Loading extraction results" message="Getting saved extraction results..." loading />

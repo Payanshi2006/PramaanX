@@ -47,14 +47,14 @@ export default function AnomalyList({ id, onChanged }) {
     </div>
     {summary && <p role="status">{summary}</p>}
     {error && <p role="alert" className="text-danger">{error}</p>}
-    {result.status === 'loading' && <p role="status">Loading findingsâ€¦</p>}
+    {result.status === 'loading' && <p role="status">Loading findings...</p>}
     {result.status === 'error' && <p role="alert">{getResourceError(result.error).message}
       <button className="btn btn-link" onClick={result.retry}>Retry</button></p>}
     {result.data?.length === 0 && <p className="text-secondary mb-0">No findings recorded.</p>}
     {result.data?.map(row => <article key={row.id} className="border-top py-3">
       <div className="d-flex flex-wrap gap-2 align-items-center mb-2">
         <span className={'badge text-bg-' + ({ HIGH: 'danger', MEDIUM: 'warning', LOW: 'secondary' }[row.severity])}>{row.severity}</span>
-        <strong>{row.field?.replaceAll('_', ' ')} Â· {row.type.replaceAll('_', ' ')}</strong>
+        <strong>{row.field?.replaceAll('_', ' ')} / {row.type.replaceAll('_', ' ')}</strong>
         <span className="ms-auto small">{row.status.replaceAll('_', ' ')}</span>
       </div>
       <Evidence value={row.evidence} />

@@ -31,7 +31,7 @@ public class ExtractionReviewService {
                 .map(document -> {
                     var latest = extractions.findFirstByDocumentIdOrderByCreatedAtDescIdDesc(document.getId());
                     var version = versions.findByDocumentIdAndVersionNumber(document.getId(), document.getCurrentVersion());
-                    boolean current = latest.isPresent() && version.isPresent()
+                    boolean current = latest.isPresent() && version.isPresent() && latest.get().getDocumentVersionId() != null
                             && Objects.equals(latest.get().getDocumentVersionId(), version.get().getId());
                     return new Review(DocumentResponseDto.fromEntity(document), latest.map(ExtractedDataResponse::from).orElse(null), current);
                 }).toList();

@@ -1,4 +1,4 @@
-import { useSearchParams } from 'react-router-dom';
+import useWorkspaceParams from '../../hooks/useWorkspaceParams.js';
 import { ACTIVITY_EVENT } from '../../utils/activityEvents.js';
 import { useCallback, useEffect } from 'react';
 import api from '../../api/activityApi.js';
@@ -12,7 +12,7 @@ function timestamp(value) {
 }
 
 export default function AuditTimeline({ applicationId, refreshKey = 0 }) {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useWorkspaceParams();
   const rawPage = params.get('auditPage') || '0';
   const page = /^\d+$/.test(rawPage) && Number.isSafeInteger(Number(rawPage)) ? Number(rawPage) : 0;
   function setPage(nextPage) {

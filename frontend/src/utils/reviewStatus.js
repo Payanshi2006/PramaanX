@@ -19,6 +19,9 @@ export function normalizeCompliance(items) {
   return items.map((item) => {
     const ruleCode = item?.ruleCode || item?.rule?.ruleCode;
     if (!item || typeof ruleCode !== 'string' || !ruleCode.trim() || typeof item.status !== 'string') throw new Error('Unexpected compliance result.');
+    if ((item.description != null && typeof item.description !== 'string')
+        || (item.rule?.description != null && typeof item.rule.description !== 'string')
+        || (item.reason != null && typeof item.reason !== 'string')) throw new Error('Unexpected compliance text.');
     return { ...item, ruleCode, description: item.description || item.rule?.description || '' };
   });
 }

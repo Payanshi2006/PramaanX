@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import useWorkspaceParams from '../../hooks/useWorkspaceParams.js';
 import api from '../../api/reviewApi.js';
 import activity from '../../api/activityApi.js';
 import { getResourceError } from '../../api/resourceData.js';
@@ -36,7 +36,7 @@ function History({ applicationId, document }) {
 }
 
 export default function VerificationHistoryPanel({ applicationId }) {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useWorkspaceParams();
   const load = useCallback((signal) => activity.documents(applicationId, { signal }), [applicationId]);
   const documents = useResource(load);
   const document = selectedDocument(documents.data || [], params.get('doc'));

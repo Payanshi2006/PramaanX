@@ -1,4 +1,5 @@
 import VerificationHistoryPanel from '../../components/applications/VerificationHistoryPanel.jsx';
+import useWorkspaceParams from '../../hooks/useWorkspaceParams.js';
 import CompliancePanel from '../../components/applications/CompliancePanel.jsx';
 import ExtractionReviewPanel from '../../components/applications/ExtractionReviewPanel.jsx';
 import AnomalyList from './AnomalyList.jsx';
@@ -10,7 +11,7 @@ import { announceActivityChange } from '../../utils/activityEvents.js';
 import ApplicationSections from '../../components/applications/ApplicationSections.jsx';
 import { sectionFromParams } from '../../config/applicationSections.js';
 import { useCallback, useState } from 'react';
-import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import applicationApi from '../../api/applicationApi.js';
 import { getResourceError } from '../../api/resourceData.js';
 import useResource from '../../hooks/useResource.js';
@@ -19,7 +20,7 @@ import StatePanel from '../../components/StatePanel.jsx';
 
 export default function ApplicationDetailPage() {
   const { applicationId } = useParams();
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useWorkspaceParams();
   const tab = sectionFromParams(params);
   function setTab(name) {
     setParams((current) => { const next = new URLSearchParams(current); next.set('tab', name); return next; });
@@ -56,8 +57,7 @@ export default function ApplicationDetailPage() {
         : tab === 'verification' ? <VerificationHistoryPanel key={application.id} applicationId={application.id} />
         : tab === 'extraction' ? <ExtractionReviewPanel key={application.id} applicationId={application.id} />
         : tab === 'audit' ? <AuditTimeline key={application.id} applicationId={application.id} refreshKey={refreshKey} />
-          : tab !== 'overview' ? <StatePanel title="Section integration in progress" message="This section is being connected." />
-          : <div className="surface p-4"><h2 className="h5">Application workspace</h2><p className="text-secondary mb-0">Use Documents to upload records and Audit timeline to review recorded activity. Extraction and compliance controls will be integrated in the next phase.</p></div>}
+          : <div className="surface p-4"><h2 className="h5">Application workspace</h2><p className="text-secondary mb-0">Use the tabs to upload documents, review saved extraction, inspect findings and source checks, and follow recorded activity. Compliance results depend on the checklist service being available.</p></div>}
     </div>
   </section>;
 }
