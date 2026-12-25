@@ -188,15 +188,41 @@ export default function DocumentUpload({
       </div>
 
       {pending && (
-        <div className="mb-3" role="status">
-          <div className="small text-secondary mb-1">
-            {progress === 100
-              ? 'File sent. Saving on server...'
-              : progress == null
-                ? 'Uploading document...'
-                : `Uploading: ${progress}%`}
+        <div className="mb-3" role="status" aria-live="polite">
+          <div className="d-flex justify-content-between align-items-center small text-secondary mb-1">
+            <span>
+              {progress === 100
+                ? 'File sent. Saving on server...'
+                : progress == null
+                  ? 'Preparing upload...'
+                  : 'Uploading document...'}
+            </span>
+            <span className="fw-semibold">{progress != null ? `${progress}%` : ''}</span>
           </div>
-          <progress className="w-100" max={100} value={progress ?? undefined} />
+          <div className="progress" style={{ height: '0.6rem' }}>
+            <div
+              className={`progress-bar progress-bar-striped progress-bar-animated${
+                progress === 100 ? ' bg-success' : ''
+              }`}
+              role="progressbar"
+              aria-valuenow={progress ?? 0}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              style={{ width: `${progress ?? 15}%` }}
+            />
+          </div>
+          <button
+            type="button"
+            className="btn btn-sm btn-link text-danger px-0 mt-1"
+            onClick={() => {
+              controllerRef.current?.abort();
+              setPending(false);
+              setProgress(null);
+              setErrorMessage('Upload cancelled.');
+            }}
+          >
+            Cancel upload
+          </button>
         </div>
       )}
 
