@@ -78,6 +78,12 @@ public class ExtractedData extends BaseEntity {
     @Column(name = "manually_edited", nullable = false)
     private boolean manuallyEdited;
 
+    @Column(name = "edited_by", length = 120)
+    private String editedBy;
+
+    @Column(name = "edited_at")
+    private Instant editedAt;
+
     @Column(name = "unreadable_reason", length = 500)
     private String unreadableReason;
 

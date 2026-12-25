@@ -1,6 +1,8 @@
 package com.aicte.smartverify.extraction.service;
 
 import com.aicte.smartverify.common.exception.ResourceNotFoundException;
+import com.aicte.smartverify.document.exception.DocumentValidationException;
+import org.springframework.http.HttpStatus;
 import com.aicte.smartverify.document.entity.Document;
 import com.aicte.smartverify.document.entity.DocumentStatus;
 import com.aicte.smartverify.document.entity.DocumentVersion;
@@ -108,14 +110,24 @@ public class DocumentExtractionService {
                 .findFirstByDocumentIdOrderByCreatedAtDescIdDesc(documentId)
                 .orElseThrow(() -> new ResourceNotFoundException("ExtractedData", "documentId", documentId));
 
+        if (request.issueDate() != null && request.expiryDate() != null
+                && request.expiryDate().isBefore(request.issueDate())) {
+            throw new DocumentValidationException(
+                    HttpStatus.BAD_REQUEST, "Expiry date cannot be earlier than issue date");
+        }
+
         if (request.institutionName() != null) {
             data.setInstitutionName(blankToNull(request.institutionName()));
         }
         if (request.certificateNumber() != null) {
             data.setCertificateNumber(blankToNull(request.certificateNumber()));
         }
-        data.setIssueDate(request.issueDate());
-        data.setExpiryDate(request.expiryDate());
+        if (request.issueDate() != null) {
+            data.setIssueDate(request.issueDate());
+        }
+        if (request.expiryDate() != null) {
+            data.setExpiryDate(request.expiryDate());
+        }
         if (request.address() != null) {
             data.setAddress(blankToNull(request.address()));
         }
@@ -124,6 +136,8 @@ public class DocumentExtractionService {
         }
 
         data.setManuallyEdited(true);
+        data.setEditedBy(authentication != null ? authentication.getName() : "system");
+        data.setEditedAt(Instant.now());
         double recalculated = confidenceScoreCalculator.calculate(
                 data.getRawText(),
                 data.getInstitutionName(),
