@@ -9,6 +9,7 @@ import com.aicte.smartverify.document.repository.DocumentVersionRepository;
 import com.aicte.smartverify.document.service.DocumentAccessGuard;
 import com.aicte.smartverify.document.service.LocalStorageService;
 import com.aicte.smartverify.extraction.dto.ExtractedDataResponse;
+import com.aicte.smartverify.extraction.dto.ParsedFields;
 import com.aicte.smartverify.extraction.entity.ExtractedData;
 import com.aicte.smartverify.extraction.entity.ExtractionMethod;
 import com.aicte.smartverify.extraction.entity.ExtractionStatus;
@@ -20,7 +21,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 
-/** Runs extraction and saves the raw text. No transaction is held open during OCR. */
+/** Runs extraction, parses structured key fields, and flags unreadable scans. No transaction is held open during OCR. */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -32,6 +33,8 @@ public class DocumentExtractionService {
     private final LocalStorageService storageService;
     private final TextExtractionService textExtractionService;
     private final ScannedPdfDetector scanDetector;
+    private final FieldParserService fieldParserService;
+    private final UnreadableScanFlagger unreadableScanFlagger;
     private final DocumentAccessGuard accessGuard;
 
     public ExtractedDataResponse extract(Long documentId, Authentication authentication) {
@@ -57,13 +60,29 @@ public class DocumentExtractionService {
             data.setExtractionStatus(ExtractionStatus.COMPLETED);
             data.setPageCount(result.pageCount() > 0 ? result.pageCount() : null);
             data.setRawText(result.text());
-            data.setReadable(!scanDetector.isScanned(result.text()));
+
+            ParsedFields parsed = fieldParserService.parse(result.text());
+            data.setInstitutionName(parsed.institutionName());
+            data.setCertificateNumber(parsed.certificateNumber());
+            data.setIssueDate(parsed.issueDate());
+            data.setExpiryDate(parsed.expiryDate());
+            data.setAddress(parsed.address());
+            data.setConfidenceScore(parsed.confidenceScore());
+            data.setLowConfidence(parsed.lowConfidence());
+
+            boolean scannerMarkedScanned = scanDetector.isScanned(result.text());
+            UnreadableScanFlagger.FlagResult readability =
+                    unreadableScanFlagger.evaluate(result.text(), parsed, scannerMarkedScanned);
+            data.setReadable(readability.readable());
+            data.setUnreadableReason(readability.readable() ? null : readability.summary());
         } catch (RuntimeException ex) {
             log.warn("Extraction failed for document {}", documentId, ex);
             // The method column is required, so record the one the file type starts with.
             data.setExtractionMethod("application/pdf".equals(document.getMimeType())
                     ? ExtractionMethod.PDFBOX : ExtractionMethod.TESSERACT);
             data.setExtractionStatus(ExtractionStatus.FAILED);
+            data.setConfidenceScore(0.0);
+            data.setLowConfidence(true);
             data.setErrorMessage(ex instanceof ExtractionException
                     ? ex.getMessage() : "Unexpected extraction error");
             finalStatus = DocumentStatus.FAILED;
