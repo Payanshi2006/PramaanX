@@ -69,4 +69,16 @@ class ExtractionReviewServiceTest {
         assertThat(row.extraction()).isNull();
         assertThat(row.currentVersion()).isFalse();
     }
+    @Test void currentVersionExtractionWinsOverALateResultFromAnOlderFile() {
+        when(documents.findByApplicationIdOrderByCreatedAtDesc(7L)).thenReturn(List.of(document));
+        when(documentAccess.canAccess(document,auth)).thenReturn(true);
+        when(versions.findByDocumentIdAndVersionNumber(3L,2)).thenReturn(Optional.of(DocumentVersion.builder().id(8L).build()));
+        when(extractions.findFirstByDocumentIdAndDocumentVersionIdOrderByCreatedAtDescIdDesc(3L,8L))
+                .thenReturn(Optional.of(ExtractedData.builder().id(10L).documentId(3L).documentVersionId(8L)
+                        .rawText("Current version text").readable(true).extractionStatus(ExtractionStatus.COMPLETED).build()));
+        var row = service.list(7L,auth).getFirst();
+        assertThat(row.currentVersion()).isTrue();
+        assertThat(row.extraction().rawText()).isEqualTo("Current version text");
+        verify(extractions,never()).findFirstByDocumentIdOrderByCreatedAtDescIdDesc(anyLong());
+    }
 }

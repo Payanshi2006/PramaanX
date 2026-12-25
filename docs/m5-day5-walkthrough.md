@@ -67,3 +67,16 @@ check results, compliance missing/empty/malformed handling, count validation,
 page-level notification reads, contextual navigation and 390px keyboard/tab layout.
 The screenshots use synthetic fixtures. Live MySQL, Tesseract, Gemini and external
 verification sources were not exercised by that browser run.
+
+## Latest main integration
+
+Merged team main through `9bc660f` without rewriting the published M5 commits.
+The newer M3 review dialog, required comment preservation, Advisory AI/failure
+labels, version-scoped evidence downloads and post-commit duplicate integration
+remain in place. The M5 anomaly callback still refreshes workspace counts.
+Saved extraction review now prefers the current-version repository lookup used by
+M3, then falls back to a clearly stale result only when the current version has no
+extraction. A regression test covers late completion of an older file's extraction.
+
+The combined copy passed backend tests, frontend checks and the controlled browser
+walkthrough, including failed-modal-save comment preservation and evidence download.

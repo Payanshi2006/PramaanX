@@ -29,8 +29,13 @@ public class ExtractionReviewService {
         return documents.findByApplicationIdOrderByCreatedAtDesc(applicationId).stream()
                 .filter(document -> documentAccess.canAccess(document, auth))
                 .map(document -> {
-                    var latest = extractions.findFirstByDocumentIdOrderByCreatedAtDescIdDesc(document.getId());
                     var version = versions.findByDocumentIdAndVersionNumber(document.getId(), document.getCurrentVersion());
+                    var currentExtraction = version.flatMap(current -> extractions
+                            .findFirstByDocumentIdAndDocumentVersionIdOrderByCreatedAtDescIdDesc(document.getId(), current.getId()));
+                    // Prefer the same current-version extraction used by M3's latest analysis.
+                    // Fall back only to show a clearly stale/unknown result if the current file has none.
+                    var latest = currentExtraction.isPresent() ? currentExtraction
+                            : extractions.findFirstByDocumentIdOrderByCreatedAtDescIdDesc(document.getId());
                     boolean current = latest.isPresent() && version.isPresent() && latest.get().getDocumentVersionId() != null
                             && Objects.equals(latest.get().getDocumentVersionId(), version.get().getId());
                     return new Review(DocumentResponseDto.fromEntity(document), latest.map(ExtractedDataResponse::from).orElse(null), current);
