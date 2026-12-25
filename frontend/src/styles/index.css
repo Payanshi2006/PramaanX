@@ -96,3 +96,17 @@ h1 { font-size: clamp(1.65rem, 3vw, 2rem); font-weight: 700; letter-spacing: -.0
   .application-dialog { padding: 22px 18px; }
   .application-metadata dd { margin-bottom: 18px; }
 }
+
+
+.application-tabs { display: flex; flex-wrap: wrap; gap: 10px; }
+.document-filename { overflow-wrap: anywhere; }
+.audit-timeline { list-style: none; }
+.audit-timeline li { border-left: 3px solid #bad7cb; padding: 0 0 24px 18px; margin-left: 5px; overflow-wrap: anywhere; }
+.audit-timeline li:last-child { padding-bottom: 0; }
+.notification-control { position: relative; }
+.notification-panel { position: absolute; top: calc(100% + 12px); right: 0; width: min(360px, calc(100vw - 32px)); max-height: 70vh; overflow-y: auto; z-index: 1050; overflow-wrap: anywhere; }
+.notification-item { border-bottom: 1px solid #e1e7ee; padding: 14px 0; }
+.notification-item:last-child { border: 0; }
+@media (max-width: 767px) {
+  .notification-panel { position: fixed; top: 140px; left: 16px; right: 16px; width: auto; max-height: calc(100dvh - 160px); }
+}

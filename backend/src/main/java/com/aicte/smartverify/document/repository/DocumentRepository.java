@@ -13,6 +13,8 @@ import java.util.Optional;
 
 public interface DocumentRepository extends JpaRepository<Document, Long> {
 
+    List<Document> findByApplicationIdIn(java.util.Collection<Long> applicationIds);
+
     List<Document> findByApplicationIdOrderByCreatedAtDesc(Long applicationId);
 
     Optional<Document> findByApplicationIdAndDocumentTypeCode(Long applicationId, String documentTypeCode);

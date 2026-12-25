@@ -20,6 +20,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ApplicationDocumentController {
 
+    private final com.aicte.smartverify.activity.service.WorkspaceAccess workspaceAccess;
     private final DocumentRepository documentRepository;
     private final DocumentAccessGuard accessGuard;
 
@@ -27,6 +28,7 @@ public class ApplicationDocumentController {
     @GetMapping("/{id}/documents")
     public ResponseEntity<ApiResponse<List<DocumentResponseDto>>> list(
             @PathVariable("id") Long applicationId, Authentication authentication) {
+        workspaceAccess.requireApplication(applicationId, workspaceAccess.currentUser(authentication));
         List<DocumentResponseDto> documents = documentRepository
                 .findByApplicationIdOrderByCreatedAtDesc(applicationId).stream()
                 .filter(document -> accessGuard.canAccess(document, authentication))

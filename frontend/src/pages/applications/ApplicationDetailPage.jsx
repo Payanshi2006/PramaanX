@@ -1,7 +1,10 @@
 import AnomalyList from './AnomalyList.jsx';
 import useAuth from '../../hooks/useAuth.js';
 import StatusBadge from '../../components/StatusBadge.jsx';
-import { useCallback } from 'react';
+import DocumentUploadPanel from '../../components/applications/DocumentUploadPanel.jsx';
+import AuditTimeline from '../../components/applications/AuditTimeline.jsx';
+import { announceActivityChange } from '../../utils/activityEvents.js';
+import { useCallback, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import applicationApi from '../../api/applicationApi.js';
 import { getResourceError } from '../../api/resourceData.js';
@@ -11,6 +14,8 @@ import StatePanel from '../../components/StatePanel.jsx';
 
 export default function ApplicationDetailPage() {
   const { applicationId } = useParams();
+  const [tab, setTab] = useState('overview');
+  const [refreshKey, setRefreshKey] = useState(0);
   const { user } = useAuth();
   const location = useLocation();
   const load = useCallback((signal) => applicationApi.get(applicationId, { signal }), [applicationId]);
@@ -35,10 +40,20 @@ export default function ApplicationDetailPage() {
       </dl>
     </div>
     {['ADMIN', 'OFFICER'].includes(user.role) && <AnomalyList key={application.id} id={application.id} />}
-    <div className="row g-3">{[
-      ['Documents', 'Document upload and preview will be connected here.'],
-      ['Extracted fields', 'Extracted data and correction tools will be connected here.'],
-      ['Verification and compliance', 'Verification history and review results will be connected here.'],
-    ].map(([title, message]) => <div className="col-lg-4" key={title}><div className="surface p-4 h-100"><h2 className="h5">{title}</h2><span className="badge text-bg-light border mb-3">Integration pending</span><p className="text-secondary small mb-0">{message}</p></div></div>)}</div>
+    <div className="application-tabs mb-4" role="tablist" aria-label="Application sections">
+      {['overview', 'documents', 'audit'].map((name, index, tabs) => <button key={name} type="button" role="tab" id={`tab-${name}`} aria-controls={`panel-${name}`} aria-selected={tab === name} tabIndex={tab === name ? 0 : -1} className={`btn ${tab === name ? 'btn-primary' : 'btn-outline-secondary'}`} onClick={() => setTab(name)} onKeyDown={(event) => {
+        let target;
+        if (event.key === 'ArrowRight') target = tabs[(index + 1) % tabs.length];
+        if (event.key === 'ArrowLeft') target = tabs[(index + tabs.length - 1) % tabs.length];
+        if (event.key === 'Home') target = tabs[0];
+        if (event.key === 'End') target = tabs.at(-1);
+        if (target) { event.preventDefault(); setTab(target); document.getElementById(`tab-${target}`)?.focus(); }
+      }}>{name === 'audit' ? 'Audit timeline' : name === 'documents' ? 'Documents' : 'Overview'}</button>)}
+    </div>
+    <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} tabIndex={0}>
+      {tab === 'documents' ? <DocumentUploadPanel key={application.id} applicationId={application.id} onUploaded={() => { setRefreshKey((value) => value + 1); announceActivityChange(); }} />
+        : tab === 'audit' ? <AuditTimeline key={application.id} applicationId={application.id} refreshKey={refreshKey} />
+          : <div className="surface p-4"><h2 className="h5">Application workspace</h2><p className="text-secondary mb-0">Use Documents to upload records and Audit timeline to review recorded activity. Extraction and compliance controls will be integrated in the next phase.</p></div>}
+    </div>
   </section>;
 }
