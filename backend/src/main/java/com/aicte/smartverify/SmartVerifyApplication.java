@@ -8,6 +8,5 @@ public class SmartVerifyApplication {
 
     public static void main(String[] args) {
         SpringApplication.run(SmartVerifyApplication.class, args);
-        System.out.println("SwagBoom");
     }
 }
