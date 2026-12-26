@@ -1,5 +1,6 @@
 package com.aicte.smartverify.application.controller;
 
+import com.aicte.smartverify.application.dto.ApplicationDecisionRequest;
 import com.aicte.smartverify.application.dto.ApplicationRequest;
 import com.aicte.smartverify.application.dto.ApplicationResponse;
 import com.aicte.smartverify.application.entity.ApplicationStatus;
@@ -15,6 +16,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -136,5 +138,48 @@ public class ApplicationController {
     ) {
         applicationService.delete(id, authentication.getName());
         return ResponseEntity.ok(ApiResponse.success("Application deleted successfully"));
+    }
+
+    @Operation(
+            summary = "Submit a DRAFT application",
+            description = "Transitions an application from DRAFT to SUBMITTED and records an audit event."
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Application submitted successfully"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Missing, invalid, or expired JWT"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "No access to this application"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Application not found"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Invalid status transition")
+    })
+    @PostMapping("/{id}/submit")
+    public ResponseEntity<ApiResponse<ApplicationResponse>> submit(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+        ApplicationResponse submitted = applicationService.submit(id, authentication.getName());
+        return ResponseEntity.ok(ApiResponse.success("Application submitted successfully", submitted));
+    }
+
+    @Operation(
+            summary = "Record reviewer decision on an application",
+            description = "OFFICER or ADMIN endpoint to move an application to UNDER_REVIEW, APPROVED, or REJECTED. Terminal decisions (APPROVED/REJECTED) require a non-blank comment."
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Application status updated"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Validation error, disallowed target status, or missing decision comment"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Missing, invalid, or expired JWT"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Requires OFFICER or ADMIN role"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Application not found"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Invalid status transition")
+    })
+    @PreAuthorize("hasAnyRole('OFFICER', 'ADMIN')")
+    @PostMapping("/{id}/decision")
+    public ResponseEntity<ApiResponse<ApplicationResponse>> applyDecision(
+            @PathVariable Long id,
+            @Valid @RequestBody ApplicationDecisionRequest request,
+            Authentication authentication
+    ) {
+        ApplicationResponse updated = applicationService.applyDecision(id, request, authentication.getName());
+        return ResponseEntity.ok(ApiResponse.success("Application decision recorded successfully", updated));
     }
 }

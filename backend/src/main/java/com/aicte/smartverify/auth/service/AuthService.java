@@ -1,5 +1,7 @@
 package com.aicte.smartverify.auth.service;
 
+import com.aicte.smartverify.audit.entity.AuthAuditLog;
+import com.aicte.smartverify.audit.repository.AuthAuditLogRepository;
 import com.aicte.smartverify.auth.dto.AuthResponse;
 import com.aicte.smartverify.auth.dto.LoginRequest;
 import com.aicte.smartverify.auth.dto.RegisterRequest;
@@ -12,15 +14,18 @@ import com.aicte.smartverify.auth.repository.UserRepository;
 import com.aicte.smartverify.common.exception.ResourceNotFoundException;
 import com.aicte.smartverify.security.JwtService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -30,6 +35,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
+    private final AuthAuditLogRepository authAuditLogRepository;
 
     @Value("${jwt.expiration-ms:${JWT_EXPIRATION_MS:86400000}}")
     private long expirationMs;
@@ -62,18 +68,38 @@ public class AuthService {
         return toUserResponse(saved);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional(noRollbackFor = AuthenticationException.class)
     public AuthResponse login(LoginRequest request) {
         String normalizedEmail = normalizeEmail(request.getEmail());
 
-        authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(normalizedEmail, request.getPassword())
-        );
+        try {
+            authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(normalizedEmail, request.getPassword())
+            );
+        } catch (AuthenticationException ex) {
+            authAuditLogRepository.save(AuthAuditLog.builder()
+                    .email(normalizedEmail)
+                    .eventType("LOGIN_FAILURE")
+                    .details("Authentication failed: " + ex.getClass().getSimpleName())
+                    .build());
+            log.warn("Login failed for email={}", normalizedEmail);
+            throw ex;
+        }
 
         User user = userRepository.findByEmail(normalizedEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("User", "email", normalizedEmail));
 
-        String token = jwtService.generateToken(user.getEmail(), user.getRole().getName().name());
+        String roleName = user.getRole().getName().name();
+        String token = jwtService.generateToken(user.getEmail(), roleName);
+
+        authAuditLogRepository.save(AuthAuditLog.builder()
+                .userId(user.getId())
+                .email(user.getEmail())
+                .roleName(roleName)
+                .eventType("LOGIN_SUCCESS")
+                .details("User authenticated successfully")
+                .build());
+        log.info("Login succeeded for userId={} role={}", user.getId(), roleName);
 
         return AuthResponse.builder()
                 .token(token)
