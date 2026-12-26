@@ -60,6 +60,7 @@ class GeminiAnalysisServiceTest {
     void timeoutIsNeverClean() throws Exception {
         when(client.generate(any(), anyString())).thenThrow(new HttpTimeoutException("private"));
         var output = service.analyze(7, fields);
+        verify(client, times(2)).generate(any(), anyString());
         assertEquals("TIMEOUT", output.errorCode());
         assertNull(output.resultJson());
         verify(repository).save(argThat(row -> row.getRunStatus() == AiAnalysis.Status.FAILED
@@ -79,5 +80,13 @@ class GeminiAnalysisServiceTest {
             assertEquals("INVALID_RESPONSE", output.errorCode());
             assertNull(output.resultJson());
         }
+    }
+
+    @Test
+    void retryRecoversWithoutPersistingAnIntermediateFailure() throws Exception {
+        when(client.generate(any(), anyString())).thenThrow(new HttpTimeoutException("private"))
+                .thenReturn(envelope(VALID));
+        assertEquals(AiAnalysis.Status.SUCCEEDED, service.analyze(7, fields).status());
+        verify(repository).save(any());
     }
 }
