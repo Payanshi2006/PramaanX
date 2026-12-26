@@ -41,7 +41,7 @@ public class AnomalyController {
     public ApiResponse<AnomalyWorkflow.Item> review(@PathVariable long id,
             @RequestBody AnomalyWorkflow.Decision decision, Authentication auth) {
         requireReviewer(auth);
-        return ApiResponse.success(workflow.review(id, decision, auth.getName()));
+        return ApiResponse.success(workflow.review(id, decision, auth));
     }
 
     private final LocalStorageService storage;

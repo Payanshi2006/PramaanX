@@ -31,7 +31,7 @@ class DayFiveIntegrationTest {
     private final EntityManager em = mock(EntityManager.class);
     private final DocumentVersionRepository versions = mock(DocumentVersionRepository.class);
     private final ExtractedDataRepository extractions = mock(ExtractedDataRepository.class);
-    private final AnomalyWorkflow workflow = new AnomalyWorkflow(em, mock(UserRepository.class));
+    private final AnomalyWorkflow workflow = new AnomalyWorkflow(em, mock(UserRepository.class), mock(FindingAudit.class));
 
     private Document source(long docId, long versionId, String name) {
         var doc = Document.builder().id(docId).applicationId(7L).currentVersion(2).build();

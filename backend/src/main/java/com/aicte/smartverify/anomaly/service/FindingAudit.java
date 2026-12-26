@@ -19,4 +19,11 @@ class FindingAudit {
         audit.log(applicationId, AuditAction.ANOMALY_GENERATED, summary,
                 SecurityContextHolder.getContext().getAuthentication());
     }
+
+    void reviewed(long applicationId, com.aicte.smartverify.anomaly.entity.AnomalyReview decision,
+                  org.springframework.security.core.Authentication actor) {
+        audit.log(applicationId, AuditAction.ANOMALY_REVIEWED,
+                "Finding #" + decision.getAnomaly().getId() + " changed from "
+                        + decision.getPreviousStatus() + " to " + decision.getNewStatus(), actor);
+    }
 }

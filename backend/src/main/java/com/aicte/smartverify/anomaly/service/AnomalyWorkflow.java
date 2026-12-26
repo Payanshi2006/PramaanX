@@ -67,6 +67,7 @@ public class AnomalyWorkflow {
     }
 
     private final UserRepository users;
+    private final FindingAudit timeline;
 
     public record Decision(AnomalyStatus status, String reason) {}
 
@@ -80,7 +81,7 @@ public class AnomalyWorkflow {
     }
 
     @Transactional
-    public Item review(long id, Decision decision, String email) {
+    public Item review(long id, Decision decision, org.springframework.security.core.Authentication actor) {
         if (decision == null || decision.reason() == null || decision.reason().isBlank()
                 || decision.reason().length() > 1000)
             throw new IllegalArgumentException("Enter a review reason of up to 1000 characters");
@@ -88,7 +89,7 @@ public class AnomalyWorkflow {
         if (row == null) throw new ResourceNotFoundException("Anomaly not found");
         if (!allowed(row.getStatus(), decision.status()))
             throw new IllegalArgumentException("Invalid review transition");
-        var user = users.findByEmail(email).orElseThrow(() -> new ResourceNotFoundException("Reviewer not found"));
+        var user = users.findByEmail(actor.getName()).orElseThrow(() -> new ResourceNotFoundException("Reviewer not found"));
         var audit = new AnomalyReview();
         audit.setAnomaly(row);
         audit.setReviewerId(user.getId());
@@ -97,6 +98,11 @@ public class AnomalyWorkflow {
         audit.setReason(decision.reason().strip());
         em.persist(audit);
         row.setStatus(decision.status());
+        var applications = em.createQuery("""
+                select distinct v.document.applicationId from DocumentVersion v where v.id in :ids
+                """, Long.class).setParameter("ids", sourceIds(row)).getResultList();
+        if (applications.isEmpty()) throw new ResourceNotFoundException("Missing source application");
+        applications.forEach(app -> timeline.reviewed(app, audit, actor));
         return item(row);
     }
 }
