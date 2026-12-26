@@ -6,6 +6,8 @@ import com.aicte.smartverify.common.exception.ResourceNotFoundException;
 import com.aicte.smartverify.auth.repository.UserRepository;
 import jakarta.persistence.*;
 import java.util.List;
+import java.util.Map;
+import java.util.EnumMap;
 import com.aicte.smartverify.document.entity.DocumentVersion;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -50,23 +52,52 @@ public class AnomalyWorkflow {
         throw new ResourceNotFoundException("Evidence document not found");
     }
 
-    @Transactional(readOnly = true)
-    public List<Item> list(long applicationId) {
+    private static final String SCOPE = """
+             from Anomaly a
+             left join a.comparison c left join a.analysis ai
+             where exists (select v.id from DocumentVersion v
+                 where v.document.applicationId = :applicationId
+                 and (v.id = c.leftVersionId or v.id = c.rightVersionId or v.id = ai.documentVersionId))
+            """;
+
+    public record Counts(long total, Map<AnomalySeverity, Long> bySeverity, Map<AnomalyStatus, Long> byStatus) {}
+
+    private void requireApplication(long applicationId) {
         if (em.find(Application.class, applicationId) == null)
             throw new ResourceNotFoundException("Application not found");
-        return em.createQuery("""
-                select a from Anomaly a
-                left join a.comparison c left join a.analysis ai
-                where exists (select v.id from DocumentVersion v
-                    where v.document.applicationId = :applicationId
-                    and (v.id = c.leftVersionId or v.id = c.rightVersionId or v.id = ai.documentVersionId))
-                order by a.createdAt desc, a.id desc
-                """, Anomaly.class)
+    }
+
+    @Transactional(readOnly = true)
+    public Counts summary(long applicationId) {
+        requireApplication(applicationId);
+        var groups = em.createQuery("select a.severity, a.status, count(a)" + SCOPE
+                        + " group by a.severity, a.status", Object[].class)
+                .setParameter("applicationId", applicationId).getResultList();
+        var severity = new EnumMap<AnomalySeverity, Long>(AnomalySeverity.class);
+        var status = new EnumMap<AnomalyStatus, Long>(AnomalyStatus.class);
+        for (var key : AnomalySeverity.values()) severity.put(key, 0L);
+        for (var key : AnomalyStatus.values()) status.put(key, 0L);
+        long total = 0;
+        for (var group : groups) {
+            long count = (Long) group[2];
+            severity.merge((AnomalySeverity) group[0], count, Long::sum);
+            status.merge((AnomalyStatus) group[1], count, Long::sum);
+            total += count;
+        }
+        return new Counts(total, severity, status);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Item> list(long applicationId, AnomalySeverity severity) {
+        requireApplication(applicationId);
+        return em.createQuery("select a" + SCOPE + " and (:severity is null or a.severity = :severity)" + " order by a.createdAt desc, a.id desc", Anomaly.class)
                 .setParameter("applicationId", applicationId)
+                .setParameter("severity", severity)
                 .getResultList().stream().map(this::item).toList();
     }
 
     private final UserRepository users;
+    private final FindingAudit timeline;
 
     public record Decision(AnomalyStatus status, String reason) {}
 
@@ -80,7 +111,7 @@ public class AnomalyWorkflow {
     }
 
     @Transactional
-    public Item review(long id, Decision decision, String email) {
+    public Item review(long id, Decision decision, org.springframework.security.core.Authentication actor) {
         if (decision == null || decision.reason() == null || decision.reason().isBlank()
                 || decision.reason().length() > 1000)
             throw new IllegalArgumentException("Enter a review reason of up to 1000 characters");
@@ -88,7 +119,7 @@ public class AnomalyWorkflow {
         if (row == null) throw new ResourceNotFoundException("Anomaly not found");
         if (!allowed(row.getStatus(), decision.status()))
             throw new IllegalArgumentException("Invalid review transition");
-        var user = users.findByEmail(email).orElseThrow(() -> new ResourceNotFoundException("Reviewer not found"));
+        var user = users.findByEmail(actor.getName()).orElseThrow(() -> new ResourceNotFoundException("Reviewer not found"));
         var audit = new AnomalyReview();
         audit.setAnomaly(row);
         audit.setReviewerId(user.getId());
@@ -97,6 +128,11 @@ public class AnomalyWorkflow {
         audit.setReason(decision.reason().strip());
         em.persist(audit);
         row.setStatus(decision.status());
+        var applications = em.createQuery("""
+                select distinct v.document.applicationId from DocumentVersion v where v.id in :ids
+                """, Long.class).setParameter("ids", sourceIds(row)).getResultList();
+        if (applications.isEmpty()) throw new ResourceNotFoundException("Missing source application");
+        applications.forEach(app -> timeline.reviewed(app, audit, actor));
         return item(row);
     }
 }

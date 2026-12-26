@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class CrossDocumentService {
+    private final FindingAudit audit;
     private final EntityManager em;
     private final DocumentRepository documents;
     private final DocumentVersionRepository versions;
@@ -25,7 +26,12 @@ public class CrossDocumentService {
     private final AnomalyRepository anomalies;
 
     public record Summary(int documentsChecked, int skipped, int pairsChecked, int newFindings) {}
-    record Source(long id, long extractionId, Map<String, String> fields) {}
+    record Source(long id, long extractionId, Map<String, String> fields) {
+        @Override
+        public String toString() {
+            return "Source[id=" + id + ", extractionId=" + extractionId + "]";
+        }
+    }
 
     record Plan(Summary summary, List<Source> sources) {}
 
@@ -51,7 +57,7 @@ public class CrossDocumentService {
         int added = 0;
         for (int i = 0; i < sources.size(); i++) {
             for (int j = i + 1; j < sources.size(); j++) {
-                added += compare(sources.get(i), sources.get(j));
+                added += compare(applicationId, sources.get(i), sources.get(j));
             }
         }
         int n = sources.size();
@@ -62,7 +68,7 @@ public class CrossDocumentService {
         return "f2-" + Long.toString(left.extractionId(), 36) + "-" + Long.toString(right.extractionId(), 36);
     }
 
-    private int compare(Source left, Source right) {
+    private int compare(long applicationId, Source left, Source right) {
         var method = DocumentComparison.Method.FIELDS;
         // A corrected extraction must be rechecked even when the underlying upload is unchanged.
         String rule = ruleKey(left, right);
@@ -79,6 +85,7 @@ public class CrossDocumentService {
                 ? DocumentComparison.Outcome.DIFFERENT : DocumentComparison.Outcome.INCONCLUSIVE);
         comparisons.save(pair);
         anomalies.saveAll(findings);
+        findings.forEach(row -> audit.generated(applicationId, row));
         return findings.size();
     }
 }

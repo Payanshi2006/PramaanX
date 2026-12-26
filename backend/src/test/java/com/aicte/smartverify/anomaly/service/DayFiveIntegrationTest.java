@@ -31,7 +31,7 @@ class DayFiveIntegrationTest {
     private final EntityManager em = mock(EntityManager.class);
     private final DocumentVersionRepository versions = mock(DocumentVersionRepository.class);
     private final ExtractedDataRepository extractions = mock(ExtractedDataRepository.class);
-    private final AnomalyWorkflow workflow = new AnomalyWorkflow(em, mock(UserRepository.class));
+    private final AnomalyWorkflow workflow = new AnomalyWorkflow(em, mock(UserRepository.class), mock(FindingAudit.class));
 
     private Document source(long docId, long versionId, String name) {
         var doc = Document.builder().id(docId).applicationId(7L).currentVersion(2).build();
@@ -77,10 +77,11 @@ class DayFiveIntegrationTest {
                         Map.of("text", "```json\n" + json.substring(0, 15)),
                         Map.of("text", json.substring(15) + "```")))))));
         when(client.generate(any(), anyString())).thenReturn("\uFEFF" + response);
-        var local = new CrossDocumentService(em, documents, versions, extractions, pairs, anomalies);
+        var audit = mock(FindingAudit.class);
+        var local = new CrossDocumentService(audit, em, documents, versions, extractions, pairs, anomalies);
         var comparison = new GeminiComparison(new GeminiClientConfig("test", "model"), client);
         var attempts = new GeminiAnalysisService(comparison, mock(AiAnalysisRepository.class));
-        var service = new ApplicationAnalysis(local, pairs, comparison, attempts,
+        var service = new ApplicationAnalysis(audit, local, pairs, comparison, attempts,
                 new TransactionTemplate(mock(PlatformTransactionManager.class)), em);
         var controller = new AnomalyController(service, workflow, mock(LocalStorageService.class));
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
@@ -90,6 +91,7 @@ class DayFiveIntegrationTest {
         assertEquals(0, service.analyze(7).newFindings());
         verify(client).generate(any(), argThat(body -> body.contains("c?ty college") && !body.contains("private")));
         verify(anomalies).saveAll(any());
+        verify(audit, times(2)).generated(eq(7L), any());
         verify(em).persist(argThat(value -> value instanceof Anomaly row && row.getAnalysis() != null
                 && row.getAnalysis().getDocumentVersionId() == 32L && !row.getEvidence().contains("College")));
     }

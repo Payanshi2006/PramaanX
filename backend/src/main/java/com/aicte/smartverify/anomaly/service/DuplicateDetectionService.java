@@ -21,6 +21,7 @@ import static com.aicte.smartverify.anomaly.entity.DocumentComparison.Outcome.*;
 @Service
 @RequiredArgsConstructor
 public class DuplicateDetectionService {
+    private final FindingAudit audit;
     private static final String RULE = "1";
     private final VersionFingerprintRepository versions;
     private final DocumentComparisonRepository comparisons;
@@ -74,7 +75,9 @@ public class DuplicateDetectionService {
                 pair.setOutcome(equal ? MATCH : DIFFERENT);
                 comparisons.save(pair);
                 if (equal && differentApplications) {
-                    anomalies.save(Anomaly.exactDuplicate(pair));
+                    var finding = Anomaly.exactDuplicate(pair);
+                    anomalies.save(finding);
+                    audit.generated(source.getApplicationId(), finding);
                 }
             }
             results.add(new DuplicateResult(other.getVersionId(), pair.getOutcome(),

@@ -31,17 +31,25 @@ public class AnomalyController {
 
     private final AnomalyWorkflow workflow;
 
-    @GetMapping("/anomalies/{applicationId}")
-    public ApiResponse<java.util.List<AnomalyWorkflow.Item>> list(@PathVariable long applicationId, Authentication auth) {
+    @GetMapping("/anomalies/{applicationId}/summary")
+    public ApiResponse<AnomalyWorkflow.Counts> summary(@PathVariable long applicationId, Authentication auth) {
         requireReviewer(auth);
-        return ApiResponse.success(workflow.list(applicationId));
+        return ApiResponse.success(workflow.summary(applicationId));
+    }
+
+    @GetMapping("/anomalies/{applicationId}")
+    public ApiResponse<java.util.List<AnomalyWorkflow.Item>> list(@PathVariable long applicationId,
+            @RequestParam(required = false) String severity, Authentication auth) {
+        requireReviewer(auth);
+        return ApiResponse.success(workflow.list(applicationId, severity == null || severity.isBlank() ? null
+                : com.aicte.smartverify.anomaly.entity.AnomalySeverity.valueOf(severity.strip().toUpperCase(java.util.Locale.ROOT))));
     }
 
     @PostMapping("/anomalies/{id}/review")
     public ApiResponse<AnomalyWorkflow.Item> review(@PathVariable long id,
             @RequestBody AnomalyWorkflow.Decision decision, Authentication auth) {
         requireReviewer(auth);
-        return ApiResponse.success(workflow.review(id, decision, auth.getName()));
+        return ApiResponse.success(workflow.review(id, decision, auth));
     }
 
     private final LocalStorageService storage;

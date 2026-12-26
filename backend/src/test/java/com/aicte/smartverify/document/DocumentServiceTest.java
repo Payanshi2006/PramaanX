@@ -33,6 +33,8 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class DocumentServiceTest {
+    @Mock
+    private com.aicte.smartverify.application.repository.ApplicationRepository applicationRepository;
 
     @Mock
     private DocumentRepository documentRepository;
@@ -55,6 +57,7 @@ class DocumentServiceTest {
 
     @Test
     void uploadStoresFilePersistsDocumentAndCreatesInitialVersion() {
+        when(applicationRepository.existsById(12L)).thenReturn(true);
         byte[] content = "%PDF-1.7\ntest".getBytes(StandardCharsets.US_ASCII);
         MockMultipartFile file = new MockMultipartFile("file", "noc.pdf", "application/pdf", content);
         DocumentType docType = DocumentType.builder().id(1L).code("FIRE_NOC").name("Fire NOC").build();

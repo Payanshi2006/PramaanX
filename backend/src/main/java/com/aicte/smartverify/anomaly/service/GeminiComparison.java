@@ -8,7 +8,12 @@ import tools.jackson.core.JacksonException;
 
 @Component
 record GeminiComparison(GeminiClientConfig config, GeminiService client) {
-    record Result(String json, String error) {}
+    record Result(String json, String error) {
+        @Override
+        public String toString() {
+            return error == null ? "GeminiResult[success]" : "GeminiResult[failed]";
+        }
+    }
 
     String modelName() {
         return config.model.isEmpty() ? "unconfigured" : config.model;
@@ -23,7 +28,7 @@ record GeminiComparison(GeminiClientConfig config, GeminiService client) {
             return new Result(null, "INVALID_INPUT");
         }
         try {
-            String response = client.generate(config, GeminiPrompt.build(fields));
+            String response = generateWithRetry(GeminiPrompt.build(fields));
             return new Result(GeminiValidator.validate(response, fields), null);
         } catch (HttpTimeoutException timeout) {
             return new Result(null, "TIMEOUT");
@@ -34,6 +39,15 @@ record GeminiComparison(GeminiClientConfig config, GeminiService client) {
             return new Result(null, "AI_UNAVAILABLE");
         } catch (JacksonException | IllegalArgumentException invalid) {
             return new Result(null, "INVALID_RESPONSE");
+        }
+    }
+
+    private String generateWithRetry(String prompt) throws IOException, InterruptedException {
+        try {
+            return client.generate(config, prompt);
+        } catch (HttpTimeoutException firstTimeout) {
+            // Retry the same filtered request once. Persist only the final outcome.
+            return client.generate(config, prompt);
         }
     }
 }
