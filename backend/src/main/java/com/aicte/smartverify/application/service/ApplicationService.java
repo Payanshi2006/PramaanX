@@ -6,16 +6,17 @@ import com.aicte.smartverify.application.entity.Application;
 import com.aicte.smartverify.application.entity.ApplicationStatus;
 import com.aicte.smartverify.application.repository.ApplicationRepository;
 import com.aicte.smartverify.auth.entity.User;
-import com.aicte.smartverify.auth.repository.UserRepository;
 import com.aicte.smartverify.common.exception.ResourceNotFoundException;
 import com.aicte.smartverify.institution.entity.Institution;
 import com.aicte.smartverify.institution.repository.InstitutionRepository;
+import com.aicte.smartverify.security.OwnershipGuard;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Locale;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -23,7 +24,7 @@ public class ApplicationService {
 
     private final ApplicationRepository applicationRepository;
     private final InstitutionRepository institutionRepository;
-    private final UserRepository userRepository;
+    private final OwnershipGuard ownershipGuard;
 
     @Transactional
     public ApplicationResponse create(ApplicationRequest request, String currentUserEmail) {
@@ -32,9 +33,10 @@ public class ApplicationService {
         Institution institution = institutionRepository.findById(request.getInstitutionId())
                 .orElseThrow(() -> new ResourceNotFoundException("Institution", "id", request.getInstitutionId()));
 
-        String normalizedEmail = currentUserEmail.trim().toLowerCase(Locale.ROOT);
-        User currentUser = userRepository.findByEmail(normalizedEmail)
-                .orElseThrow(() -> new ResourceNotFoundException("User", "email", normalizedEmail));
+        User currentUser = ownershipGuard.getCurrentUser(currentUserEmail);
+        if (!ownershipGuard.canAccessInstitution(currentUser, institution.getId())) {
+            throw new AccessDeniedException("You do not have access to create applications for this institution");
+        }
 
         Application application = Application.builder()
                 .title(request.getTitle().trim())
@@ -50,28 +52,53 @@ public class ApplicationService {
     }
 
     @Transactional(readOnly = true)
-    public List<ApplicationResponse> findAll(ApplicationStatus status, Long institutionId) {
+    public List<ApplicationResponse> findAll(ApplicationStatus status, Long institutionId, String currentUserEmail) {
+        User currentUser = ownershipGuard.getCurrentUser(currentUserEmail);
         List<Application> applications;
-        if (institutionId != null && status != null) {
-            applications = applicationRepository.findByInstitutionIdAndStatus(institutionId, status);
+
+        if (ownershipGuard.isPrivileged(currentUser)) {
+            if (institutionId != null && status != null) {
+                applications = applicationRepository.findByInstitutionIdAndStatus(institutionId, status);
+            } else if (institutionId != null) {
+                applications = applicationRepository.findByInstitutionId(institutionId);
+            } else if (status != null) {
+                applications = applicationRepository.findByStatus(status);
+            } else {
+                applications = applicationRepository.findAll();
+            }
         } else if (institutionId != null) {
-            applications = applicationRepository.findByInstitutionId(institutionId);
-        } else if (status != null) {
-            applications = applicationRepository.findByStatus(status);
+            if (!ownershipGuard.canAccessInstitution(currentUser, institutionId)) {
+                throw new AccessDeniedException("You do not have access to this institution's applications");
+            }
+            applications = status != null
+                    ? applicationRepository.findByInstitutionIdAndStatus(institutionId, status)
+                    : applicationRepository.findByInstitutionId(institutionId);
         } else {
-            applications = applicationRepository.findAll();
+            Set<Long> allowedInstitutionIds = ownershipGuard.getAccessibleInstitutionIds(currentUser);
+            if (allowedInstitutionIds.isEmpty()) {
+                return List.of();
+            }
+            applications = applicationRepository.findByInstitutionIdIn(allowedInstitutionIds)
+                    .stream()
+                    .filter(app -> status == null || app.getStatus() == status)
+                    .toList();
         }
+
         return applications.stream().map(this::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
-    public ApplicationResponse findById(Long id) {
-        return toResponse(getOrThrow(id));
+    public ApplicationResponse findById(Long id, String currentUserEmail) {
+        Application application = getOrThrow(id);
+        ownershipGuard.requireApplicationAccess(currentUserEmail, application);
+        return toResponse(application);
     }
 
     @Transactional
-    public ApplicationResponse update(Long id, ApplicationRequest request) {
+    public ApplicationResponse update(Long id, ApplicationRequest request, String currentUserEmail) {
         Application application = getOrThrow(id);
+        ownershipGuard.requireApplicationAccess(currentUserEmail, application);
+
         if (application.getStatus() != ApplicationStatus.DRAFT) {
             throw new IllegalArgumentException("Only DRAFT applications can be edited");
         }
@@ -79,6 +106,10 @@ public class ApplicationService {
         String academicYear = validateAcademicYear(request.getAcademicYear());
         Institution institution = institutionRepository.findById(request.getInstitutionId())
                 .orElseThrow(() -> new ResourceNotFoundException("Institution", "id", request.getInstitutionId()));
+
+        if (!institution.getId().equals(application.getInstitution().getId())) {
+            ownershipGuard.requireInstitutionAccess(currentUserEmail, institution.getId());
+        }
 
         application.setTitle(request.getTitle().trim());
         application.setInstitution(institution);
@@ -90,8 +121,10 @@ public class ApplicationService {
     }
 
     @Transactional
-    public void delete(Long id) {
+    public void delete(Long id, String currentUserEmail) {
         Application application = getOrThrow(id);
+        ownershipGuard.requireApplicationAccess(currentUserEmail, application);
+
         if (application.getStatus() != ApplicationStatus.DRAFT) {
             throw new IllegalArgumentException("Only DRAFT applications can be deleted");
         }

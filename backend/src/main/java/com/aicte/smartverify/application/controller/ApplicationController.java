@@ -43,30 +43,38 @@ public class ApplicationController {
     @GetMapping
     public ResponseEntity<ApiResponse<List<ApplicationResponse>>> findAll(
             @RequestParam(required = false) ApplicationStatus status,
-            @RequestParam(required = false) Long institutionId
+            @RequestParam(required = false) Long institutionId,
+            Authentication authentication
     ) {
-        List<ApplicationResponse> applications = applicationService.findAll(status, institutionId);
+        List<ApplicationResponse> applications = applicationService.findAll(status, institutionId, authentication.getName());
         return ResponseEntity.ok(ApiResponse.success(applications));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<ApplicationResponse>> findById(@PathVariable Long id) {
-        ApplicationResponse application = applicationService.findById(id);
+    public ResponseEntity<ApiResponse<ApplicationResponse>> findById(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+        ApplicationResponse application = applicationService.findById(id, authentication.getName());
         return ResponseEntity.ok(ApiResponse.success(application));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<ApplicationResponse>> update(
             @PathVariable Long id,
-            @Valid @RequestBody ApplicationRequest request
+            @Valid @RequestBody ApplicationRequest request,
+            Authentication authentication
     ) {
-        ApplicationResponse updated = applicationService.update(id, request);
+        ApplicationResponse updated = applicationService.update(id, request, authentication.getName());
         return ResponseEntity.ok(ApiResponse.success("Application updated successfully", updated));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
-        applicationService.delete(id);
+    public ResponseEntity<ApiResponse<Void>> delete(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+        applicationService.delete(id, authentication.getName());
         return ResponseEntity.ok(ApiResponse.success("Application deleted successfully"));
     }
 }
