@@ -21,7 +21,7 @@ import lombok.Setter;
 @Table(
         name = "users",
         indexes = {
-                @Index(name = "idx_users_email", columnList = "email")
+                @Index(name = "idx_users_role_active", columnList = "role_id,is_active")
         }
 )
 @Getter

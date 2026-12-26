@@ -27,7 +27,9 @@ import java.time.Instant;
 @Table(
         name = "applications",
         indexes = {
-                @Index(name = "idx_applications_status", columnList = "status")
+                @Index(name = "idx_applications_status", columnList = "status"),
+                @Index(name = "idx_applications_inst_status", columnList = "institution_id,status"),
+                @Index(name = "idx_applications_created_by_status", columnList = "created_by,status")
         }
 )
 @Getter
