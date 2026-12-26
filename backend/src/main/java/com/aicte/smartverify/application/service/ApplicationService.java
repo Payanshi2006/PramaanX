@@ -1,5 +1,6 @@
 package com.aicte.smartverify.application.service;
 
+import com.aicte.smartverify.application.dto.ApplicationDecisionRequest;
 import com.aicte.smartverify.application.dto.ApplicationRequest;
 import com.aicte.smartverify.application.dto.ApplicationResponse;
 import com.aicte.smartverify.application.entity.Application;
@@ -15,6 +16,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 
@@ -129,6 +131,57 @@ public class ApplicationService {
             throw new IllegalArgumentException("Only DRAFT applications can be deleted");
         }
         applicationRepository.delete(application);
+    }
+
+    @Transactional
+    public ApplicationResponse submit(Long id, String currentUserEmail) {
+        Application application = getOrThrow(id);
+        ownershipGuard.requireApplicationAccess(currentUserEmail, application);
+
+        validateTransition(application.getStatus(), ApplicationStatus.SUBMITTED);
+
+        application.setStatus(ApplicationStatus.SUBMITTED);
+        application.setSubmittedAt(Instant.now());
+
+        Application saved = applicationRepository.save(application);
+        return toResponse(saved);
+    }
+
+    @Transactional
+    public ApplicationResponse applyDecision(Long id, ApplicationDecisionRequest request, String currentUserEmail) {
+        User reviewer = ownershipGuard.getCurrentUser(currentUserEmail);
+        if (!ownershipGuard.isPrivileged(reviewer)) {
+            throw new AccessDeniedException("Only OFFICER or ADMIN users can review or decide applications");
+        }
+
+        Application application = getOrThrow(id);
+        ApplicationStatus targetStatus = request.getStatus();
+        if (targetStatus == ApplicationStatus.DRAFT || targetStatus == ApplicationStatus.SUBMITTED) {
+            throw new IllegalArgumentException("Reviewer decision must be UNDER_REVIEW, APPROVED, or REJECTED");
+        }
+        validateTransition(application.getStatus(), targetStatus);
+
+        String comment = normalizeOptional(request.getComment());
+        if (targetStatus.isTerminal() && comment == null) {
+            throw new IllegalArgumentException("A decision comment is required when approving or rejecting an application");
+        }
+
+        application.setStatus(targetStatus);
+        if (comment != null) {
+            application.setReviewComment(comment);
+        }
+        if (targetStatus.isTerminal()) {
+            application.setReviewedAt(Instant.now());
+        }
+
+        Application saved = applicationRepository.save(application);
+        return toResponse(saved);
+    }
+
+    private void validateTransition(ApplicationStatus current, ApplicationStatus target) {
+        if (!current.canTransitionTo(target)) {
+            throw new IllegalStateException("Invalid status transition from " + current + " to " + target);
+        }
     }
 
     private Application getOrThrow(Long id) {
