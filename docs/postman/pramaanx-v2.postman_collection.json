@@ -1,0 +1,414 @@
+{
+  "info": {
+    "name": "AICTE SmartVerify (PramaanX) API v2",
+    "description": "Day 5 integrated Postman collection covering M1-M5 endpoints verified directly from Spring controllers. Login auto-saves {{token}}.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/api", "type": "string" },
+    { "key": "token", "value": "", "type": "string" },
+    { "key": "institutionId", "value": "1", "type": "string" },
+    { "key": "applicationId", "value": "1", "type": "string" },
+    { "key": "documentId", "value": "1", "type": "string" },
+    { "key": "anomalyId", "value": "1", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "System",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/health", "host": ["{{baseUrl}}"], "path": ["health"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "M1 — Auth & Users",
+      "item": [
+        {
+          "name": "Register Institution User",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Demo Institution Admin\",\n  \"email\": \"admin@example.edu.in\",\n  \"password\": \"StrongPassword123!\",\n  \"role\": \"INSTITUTION\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] }
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.data && json.data.token) {",
+                  "    pm.collectionVariables.set('token', json.data.token);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@example.edu.in\",\n  \"password\": \"StrongPassword123!\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "Get Current User (/auth/me)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/auth/me", "host": ["{{baseUrl}}"], "path": ["auth", "me"] }
+          }
+        },
+        {
+          "name": "Get Current User (/users/me)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/users/me", "host": ["{{baseUrl}}"], "path": ["users", "me"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "M1 — Institutions & Applications",
+      "item": [
+        {
+          "name": "Create Institution",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.data && json.data.id) {",
+                  "    pm.collectionVariables.set('institutionId', String(json.data.id));",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Example Institute of Technology\",\n  \"aicteCode\": \"1-1234567890\",\n  \"state\": \"Maharashtra\",\n  \"city\": \"Pune\",\n  \"email\": \"contact@example.edu.in\",\n  \"address\": \"Sector 10, Example Campus\",\n  \"phone\": \"+91-20-12345678\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/institutions", "host": ["{{baseUrl}}"], "path": ["institutions"] }
+          }
+        },
+        {
+          "name": "List Institutions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/institutions", "host": ["{{baseUrl}}"], "path": ["institutions"] }
+          }
+        },
+        {
+          "name": "Get Institution by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/institutions/{{institutionId}}", "host": ["{{baseUrl}}"], "path": ["institutions", "{{institutionId}}"] }
+          }
+        },
+        {
+          "name": "Create Application Draft",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.data && json.data.id) {",
+                  "    pm.collectionVariables.set('applicationId', String(json.data.id));",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Extension of Approval 2026-2027\",\n  \"institutionId\": {{institutionId}},\n  \"academicYear\": \"2026-2027\",\n  \"description\": \"Annual EoA submission.\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/applications", "host": ["{{baseUrl}}"], "path": ["applications"] }
+          }
+        },
+        {
+          "name": "List Applications",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/applications",
+              "host": ["{{baseUrl}}"],
+              "path": ["applications"],
+              "query": [
+                { "key": "status", "value": "DRAFT", "disabled": true },
+                { "key": "institutionId", "value": "{{institutionId}}", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Application by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/applications/{{applicationId}}", "host": ["{{baseUrl}}"], "path": ["applications", "{{applicationId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "M2 — Documents & Extraction",
+      "item": [
+        {
+          "name": "List Document Types",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/document-types", "host": ["{{baseUrl}}"], "path": ["document-types"] }
+          }
+        },
+        {
+          "name": "List Application Documents",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/applications/{{applicationId}}/documents", "host": ["{{baseUrl}}"], "path": ["applications", "{{applicationId}}", "documents"] }
+          }
+        },
+        {
+          "name": "Get Document Metadata",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/documents/{{documentId}}", "host": ["{{baseUrl}}"], "path": ["documents", "{{documentId}}"] }
+          }
+        },
+        {
+          "name": "Download Document",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/documents/{{documentId}}/download", "host": ["{{baseUrl}}"], "path": ["documents", "{{documentId}}", "download"] }
+          }
+        },
+        {
+          "name": "Preview Document",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/documents/{{documentId}}/preview", "host": ["{{baseUrl}}"], "path": ["documents", "{{documentId}}", "preview"] }
+          }
+        },
+        {
+          "name": "Trigger Extraction",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/documents/{{documentId}}/extract", "host": ["{{baseUrl}}"], "path": ["documents", "{{documentId}}", "extract"] }
+          }
+        },
+        {
+          "name": "Get Extraction Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/documents/{{documentId}}/status", "host": ["{{baseUrl}}"], "path": ["documents", "{{documentId}}", "status"] }
+          }
+        },
+        {
+          "name": "List Application Extractions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/applications/{{applicationId}}/extractions", "host": ["{{baseUrl}}"], "path": ["applications", "{{applicationId}}", "extractions"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "M3 — Anomalies & Validation",
+      "item": [
+        {
+          "name": "Analyze Application",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/validation/{{applicationId}}/analyze", "host": ["{{baseUrl}}"], "path": ["validation", "{{applicationId}}", "analyze"] }
+          }
+        },
+        {
+          "name": "List Anomalies for Application",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/anomalies/{{applicationId}}", "host": ["{{baseUrl}}"], "path": ["anomalies", "{{applicationId}}"] }
+          }
+        },
+        {
+          "name": "Get Anomaly Summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/anomalies/{{applicationId}}/summary", "host": ["{{baseUrl}}"], "path": ["anomalies", "{{applicationId}}", "summary"] }
+          }
+        },
+        {
+          "name": "Review Anomaly",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CONFIRMED\",\n  \"comment\": \"Verified mismatch against submitted certificate.\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/anomalies/{{anomalyId}}/review", "host": ["{{baseUrl}}"], "path": ["anomalies", "{{anomalyId}}", "review"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "M4 — Verification & Compliance",
+      "item": [
+        {
+          "name": "Run Verification on Document",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/verification/{{documentId}}", "host": ["{{baseUrl}}"], "path": ["verification", "{{documentId}}"] }
+          }
+        },
+        {
+          "name": "Get Verification History",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/verification/{{documentId}}/history", "host": ["{{baseUrl}}"], "path": ["verification", "{{documentId}}", "history"] }
+          }
+        },
+        {
+          "name": "Get Latest Verification",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/verification/{{documentId}}/latest", "host": ["{{baseUrl}}"], "path": ["verification", "{{documentId}}", "latest"] }
+          }
+        },
+        {
+          "name": "Get Application Verification Summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/verification/applications/{{applicationId}}/summary", "host": ["{{baseUrl}}"], "path": ["verification", "applications", "{{applicationId}}", "summary"] }
+          }
+        },
+        {
+          "name": "List Compliance Rules",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/compliance/rules", "host": ["{{baseUrl}}"], "path": ["compliance", "rules"] }
+          }
+        },
+        {
+          "name": "Evaluate Compliance Checklist",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/compliance/{{applicationId}}/evaluate", "host": ["{{baseUrl}}"], "path": ["compliance", "{{applicationId}}", "evaluate"] }
+          }
+        },
+        {
+          "name": "Get Compliance Results",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/compliance/{{applicationId}}", "host": ["{{baseUrl}}"], "path": ["compliance", "{{applicationId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "M5 — Dashboard, Audit, Notifications & Reports",
+      "item": [
+        {
+          "name": "Dashboard Summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/dashboard/summary", "host": ["{{baseUrl}}"], "path": ["dashboard", "summary"] }
+          }
+        },
+        {
+          "name": "Get Application Audit Trail",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/audit/{{applicationId}}", "host": ["{{baseUrl}}"], "path": ["audit", "{{applicationId}}"] }
+          }
+        },
+        {
+          "name": "Mark Notifications Read",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": { "raw": "{{baseUrl}}/notifications/read", "host": ["{{baseUrl}}"], "path": ["notifications", "read"] }
+          }
+        },
+        {
+          "name": "Export PDF Validation Report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/reports/{{applicationId}}", "host": ["{{baseUrl}}"], "path": ["reports", "{{applicationId}}"] }
+          }
+        }
+      ]
+    }
+  ]
+}
