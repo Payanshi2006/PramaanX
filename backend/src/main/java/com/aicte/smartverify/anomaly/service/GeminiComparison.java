@@ -8,7 +8,12 @@ import tools.jackson.core.JacksonException;
 
 @Component
 record GeminiComparison(GeminiClientConfig config, GeminiService client) {
-    record Result(String json, String error) {}
+    record Result(String json, String error) {
+        @Override
+        public String toString() {
+            return error == null ? "GeminiResult[success]" : "GeminiResult[failed]";
+        }
+    }
 
     String modelName() {
         return config.model.isEmpty() ? "unconfigured" : config.model;

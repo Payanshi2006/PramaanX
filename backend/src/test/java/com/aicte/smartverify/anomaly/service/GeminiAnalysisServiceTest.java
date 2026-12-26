@@ -89,4 +89,11 @@ class GeminiAnalysisServiceTest {
         assertEquals(AiAnalysis.Status.SUCCEEDED, service.analyze(7, fields).status());
         verify(repository).save(any());
     }
+
+    @Test
+    void diagnosticsExcludeOcrAndPromptValues() {
+        assertFalse(fields.toString().contains("College"));
+        assertFalse(new CrossDocumentService.Source(1, 2, Map.of("address", "private")).toString().contains("private"));
+        assertFalse(new GeminiComparison.Result(VALID, null).toString().contains("registration_id"));
+    }
 }

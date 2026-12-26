@@ -5,6 +5,11 @@ import java.util.Map;
 import java.util.TreeMap;
 
 public record GeminiInput(String expected, String observed, boolean readable) {
+    @Override
+    public String toString() {
+        return "GeminiInput[redacted]";
+    }
+
     static final List<String> FIELDS = List.of("institution_name", "registration_id", "valid_until");
 
     static Map<String, GeminiInput> filter(Map<String, GeminiInput> source) {

@@ -26,7 +26,12 @@ public class CrossDocumentService {
     private final AnomalyRepository anomalies;
 
     public record Summary(int documentsChecked, int skipped, int pairsChecked, int newFindings) {}
-    record Source(long id, long extractionId, Map<String, String> fields) {}
+    record Source(long id, long extractionId, Map<String, String> fields) {
+        @Override
+        public String toString() {
+            return "Source[id=" + id + ", extractionId=" + extractionId + "]";
+        }
+    }
 
     record Plan(Summary summary, List<Source> sources) {}
 
