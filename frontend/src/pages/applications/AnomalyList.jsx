@@ -83,7 +83,15 @@ function ReviewModal({ row, busy, error, onClose, onSubmit }) {
 }
 
 export default function AnomalyList({ id, onChanged }) {
-  const load = useCallback(async signal => unwrapList(await client.get('/anomalies/' + id, { signal })), [id]);
+  const [severity, setSeverity] = useState('');
+  const load = useCallback(async signal => {
+    const path = '/anomalies/' + id;
+    const [list, counts] = await Promise.all([
+      client.get(path, { signal, params: severity ? { severity } : {} }),
+      client.get(path + '/summary', { signal }),
+    ]);
+    return { rows: unwrapList(list), counts: unwrapResource(counts) };
+  }, [id, severity]);
   const result = useResource(load);
   const [selected, setSelected] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -117,13 +125,25 @@ export default function AnomalyList({ id, onChanged }) {
       <button className="btn btn-primary btn-sm" disabled={busy || result.status === 'loading'}
         onClick={() => submit('/validation/' + id + '/analyze')}>Compare documents</button>
     </div>
+    <div className="d-flex flex-wrap align-items-center gap-3 mb-3">
+      <label className="d-flex align-items-center gap-2">Severity
+        <select className="form-select form-select-sm" value={severity} onChange={e => setSeverity(e.target.value)}>
+          {['', 'HIGH', 'MEDIUM', 'LOW'].map(level => <option key={level} value={level}>
+            {level || 'All'} {result.data && '(' + (level ? result.data.counts.bySeverity[level] : result.data.counts.total) + ')'}
+          </option>)}
+        </select>
+      </label>
+      {result.data && <span className="small text-secondary">
+        {result.data.counts.total} total · {result.data.counts.byStatus.OPEN} open · {result.data.counts.byStatus.IN_REVIEW} in review · {result.data.counts.byStatus.RESOLVED} resolved
+      </span>}
+    </div>
     {summary && <p role="status">{summary}</p>}
     {!selected && error && <p role="alert" className="text-danger">{error}</p>}
     {result.status === 'loading' && <p role="status">Loading findings...</p>}
     {result.status === 'error' && <p role="alert">{getResourceError(result.error).message}
       <button className="btn btn-link" onClick={result.retry}>Retry</button></p>}
-    {result.data?.length === 0 && <p className="text-secondary mb-0">No findings recorded.</p>}
-    {result.data?.map(row => <article key={row.id} className="border-top py-3">
+    {result.data?.rows.length === 0 && <p className="text-secondary mb-0">{severity ? 'No findings at this severity.' : 'No findings recorded.'}</p>}
+    {result.data?.rows.map(row => <article key={row.id} className="border-top py-3">
       <div className="d-flex flex-wrap gap-2 align-items-center mb-2">
         <span className={'badge text-bg-' + ({ HIGH: 'danger', MEDIUM: 'warning', LOW: 'secondary' }[row.severity])}>{row.severity}</span>
         <Advisory row={row} />

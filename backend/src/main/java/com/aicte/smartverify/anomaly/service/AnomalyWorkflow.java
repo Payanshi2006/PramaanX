@@ -88,10 +88,11 @@ public class AnomalyWorkflow {
     }
 
     @Transactional(readOnly = true)
-    public List<Item> list(long applicationId) {
+    public List<Item> list(long applicationId, AnomalySeverity severity) {
         requireApplication(applicationId);
-        return em.createQuery("select a" + SCOPE + " order by a.createdAt desc, a.id desc", Anomaly.class)
+        return em.createQuery("select a" + SCOPE + " and (:severity is null or a.severity = :severity)" + " order by a.createdAt desc, a.id desc", Anomaly.class)
                 .setParameter("applicationId", applicationId)
+                .setParameter("severity", severity)
                 .getResultList().stream().map(this::item).toList();
     }
 
