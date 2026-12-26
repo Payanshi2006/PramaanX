@@ -13,6 +13,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 @RequiredArgsConstructor
 public class ApplicationAnalysis {
+    private final FindingAudit audit;
     private final CrossDocumentService local;
     private final DocumentComparisonRepository comparisons;
     private final GeminiComparison gemini;
@@ -43,7 +44,7 @@ public class ApplicationAnalysis {
                 // No application lock or transaction is held while waiting for the provider.
                 var result = gemini.run(fields);
                 if (result.error() != null) failed++;
-                added += transactions.execute(status -> persist(pair.getId(), ref, target, fields, result));
+                added += transactions.execute(status -> persist(id, pair.getId(), ref, target, fields, result));
             }
         }
         return new Summary(summary.documentsChecked(), summary.skipped(), summary.pairsChecked(), added, failed);
@@ -81,7 +82,7 @@ public class ApplicationAnalysis {
         return fields;
     }
 
-    private int persist(long pairId, Source ref, Source target, Map<String, GeminiInput> fields,
+    private int persist(long applicationId, long pairId, Source ref, Source target, Map<String, GeminiInput> fields,
                         GeminiComparison.Result result) {
         var pair = em.find(DocumentComparison.class, pairId, LockModeType.PESSIMISTIC_WRITE);
         em.refresh(pair);
@@ -100,6 +101,7 @@ public class ApplicationAnalysis {
             var values = fields.get(key);
             row.setEvidence(FindingEvidence.build(key, ref.id(), target.id(), values.expected(), values.observed()));
             em.persist(row);
+            audit.generated(applicationId, row);
         }
         return findings.size();
     }

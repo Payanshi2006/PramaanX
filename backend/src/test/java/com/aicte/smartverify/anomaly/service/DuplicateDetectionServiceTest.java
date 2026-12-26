@@ -24,7 +24,7 @@ class DuplicateDetectionServiceTest {
         var versions = mock(VersionFingerprintRepository.class);
         var comparisons = mock(DocumentComparisonRepository.class);
         var anomalies = mock(AnomalyRepository.class);
-        var service = new DuplicateDetectionService(versions, comparisons, anomalies);
+        var service = new DuplicateDetectionService(mock(FindingAudit.class), versions, comparisons, anomalies);
         service.registerVersion(5, 1, 8, Files.writeString(dir.resolve("original"), "abc"), 3);
         service.registerVersion(5, application, 6, Files.writeString(dir.resolve("copy"), bytes), 3);
         var saved = ArgumentCaptor.forClass(VersionFingerprint.class);
