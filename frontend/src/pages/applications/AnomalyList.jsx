@@ -43,7 +43,8 @@ function Evidence({ row }) {
   </div>;
 }
 
-function Advisory({ row }) {
+function Badges({ row }) {
+  if (row.type === 'EXACT_DUPLICATE') return <span className="badge text-bg-dark">Exact duplicate</span>;
   return row.advisory ? <span className="badge text-bg-info">Advisory AI</span> : null;
 }
 
@@ -66,7 +67,7 @@ function ReviewModal({ row, busy, error, onClose, onSubmit }) {
       onSubmit('/anomalies/' + row.id + '/review', { reason, status: fields.get('status') });
     }}>
       <h2 id="review-title" className="h5">Review finding #{row.id}</h2>
-      <p><Advisory row={row} /> {explainFinding(row)}</p>
+      <p><Badges row={row} /> {explainFinding(row)}</p>
       <Evidence row={row} />
       <label className="form-label" htmlFor="decision">Decision</label>
       <select name="status" id="decision" className="form-select mb-3" required>
@@ -150,7 +151,7 @@ export default function AnomalyList({ id, onChanged }) {
     {result.data?.rows.map(row => <article key={row.id} className="border-top py-3">
       <div className="d-flex flex-wrap gap-2 align-items-center mb-2">
         <span className={'badge text-bg-' + ({ HIGH: 'danger', MEDIUM: 'warning', LOW: 'secondary' }[row.severity])}>{row.severity}</span>
-        <Advisory row={row} />
+        <Badges row={row} />
         <strong>{explainFinding(row)}</strong>
         <span className="ms-auto small">{row.status.replaceAll('_', ' ')}</span>
       </div>
