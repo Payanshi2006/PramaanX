@@ -3,15 +3,14 @@ import client from '../../api/axiosClient.js';
 import { unwrapList, unwrapResource, getResourceError } from '../../api/resourceData.js';
 import useResource from '../../hooks/useResource.js';
 
-import { explainFinding } from '../../utils/anomalyReview.js';
+import { comparisonValues, explainFinding } from '../../utils/anomalyReview.js';
 
 const transitions = { OPEN: ['IN_REVIEW'], IN_REVIEW: ['CONFIRMED', 'DISMISSED'], CONFIRMED: ['RESOLVED'] };
 const labels = { IN_REVIEW: 'Start review', CONFIRMED: 'Confirm', DISMISSED: 'Dismiss', RESOLVED: 'Resolve' };
 
 function Evidence({ row }) {
   const [error, setError] = useState('');
-  let masks;
-  try { masks = JSON.parse(row.evidence); } catch { masks = null; }
+  const values = comparisonValues(row);
 
   async function download(doc) {
     setError('');
@@ -30,13 +29,16 @@ function Evidence({ row }) {
   }
 
   return <div className="d-flex gap-3 flex-wrap mb-2">
-    {row.documents?.map(doc => {
-      const mask = masks?.leftVersionId === doc.versionId ? masks.left :
-        masks?.rightVersionId === doc.versionId ? masks.right : null;
-      return <button key={doc.versionId} type="button" className="btn btn-link btn-sm p-0"
-        onClick={() => download(doc)}>Download document #{doc.documentId} / v{doc.versionNumber}
-        {typeof mask === 'string' && ' (' + mask + ')'}</button>;
-    })}
+    {values.length > 0 && <dl className="d-flex gap-3 flex-wrap w-100 mb-0">
+      {values.map(({ label, value, doc }) => <div key={label} className="bg-body-tertiary rounded p-2 flex-fill">
+        <dt className="small text-secondary">{label}</dt>
+        <dd className="mb-0"><code>{value}</code>
+          {doc && <span className="small ms-2">Document #{doc.documentId} / v{doc.versionNumber}</span>}
+        </dd>
+      </div>)}
+    </dl>}
+    {row.documents?.map(doc => <button key={doc.versionId} type="button" className="btn btn-link btn-sm p-0"
+      onClick={() => download(doc)}>Download document #{doc.documentId} / v{doc.versionNumber}</button>)}
     {error && <span className="text-danger small" role="alert">{error}</span>}
   </div>;
 }
