@@ -6,6 +6,8 @@ import com.aicte.smartverify.application.dto.ApplicationResponse;
 import com.aicte.smartverify.application.entity.Application;
 import com.aicte.smartverify.application.entity.ApplicationStatus;
 import com.aicte.smartverify.application.repository.ApplicationRepository;
+import com.aicte.smartverify.audit.entity.AuditAction;
+import com.aicte.smartverify.audit.service.AuditService;
 import com.aicte.smartverify.auth.entity.User;
 import com.aicte.smartverify.common.exception.ResourceNotFoundException;
 import com.aicte.smartverify.institution.entity.Institution;
@@ -27,6 +29,7 @@ public class ApplicationService {
     private final ApplicationRepository applicationRepository;
     private final InstitutionRepository institutionRepository;
     private final OwnershipGuard ownershipGuard;
+    private final AuditService auditService;
 
     @Transactional
     public ApplicationResponse create(ApplicationRequest request, String currentUserEmail) {
@@ -135,15 +138,23 @@ public class ApplicationService {
 
     @Transactional
     public ApplicationResponse submit(Long id, String currentUserEmail) {
+        User actor = ownershipGuard.getCurrentUser(currentUserEmail);
         Application application = getOrThrow(id);
         ownershipGuard.requireApplicationAccess(currentUserEmail, application);
 
-        validateTransition(application.getStatus(), ApplicationStatus.SUBMITTED);
+        ApplicationStatus previous = application.getStatus();
+        validateTransition(previous, ApplicationStatus.SUBMITTED);
 
         application.setStatus(ApplicationStatus.SUBMITTED);
         application.setSubmittedAt(Instant.now());
 
         Application saved = applicationRepository.save(application);
+        auditService.recordApplicationEvent(
+                saved.getId(),
+                actor,
+                AuditAction.APPLICATION_STATUS_CHANGED,
+                "Status changed from " + previous + " to " + ApplicationStatus.SUBMITTED
+        );
         return toResponse(saved);
     }
 
@@ -155,11 +166,12 @@ public class ApplicationService {
         }
 
         Application application = getOrThrow(id);
+        ApplicationStatus previous = application.getStatus();
         ApplicationStatus targetStatus = request.getStatus();
         if (targetStatus == ApplicationStatus.DRAFT || targetStatus == ApplicationStatus.SUBMITTED) {
             throw new IllegalArgumentException("Reviewer decision must be UNDER_REVIEW, APPROVED, or REJECTED");
         }
-        validateTransition(application.getStatus(), targetStatus);
+        validateTransition(previous, targetStatus);
 
         String comment = normalizeOptional(request.getComment());
         if (targetStatus.isTerminal() && comment == null) {
@@ -175,6 +187,14 @@ public class ApplicationService {
         }
 
         Application saved = applicationRepository.save(application);
+        String summary = "Status changed from " + previous + " to " + targetStatus
+                + (comment != null ? ": " + comment : "");
+        auditService.recordApplicationEvent(
+                saved.getId(),
+                reviewer,
+                AuditAction.APPLICATION_STATUS_CHANGED,
+                summary
+        );
         return toResponse(saved);
     }
 

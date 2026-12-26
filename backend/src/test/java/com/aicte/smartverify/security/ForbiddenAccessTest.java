@@ -5,6 +5,7 @@ import com.aicte.smartverify.application.entity.Application;
 import com.aicte.smartverify.application.entity.ApplicationStatus;
 import com.aicte.smartverify.application.repository.ApplicationRepository;
 import com.aicte.smartverify.application.service.ApplicationService;
+import com.aicte.smartverify.audit.service.AuditService;
 import com.aicte.smartverify.auth.entity.Role;
 import com.aicte.smartverify.auth.entity.RoleName;
 import com.aicte.smartverify.auth.entity.User;
@@ -49,6 +50,9 @@ class ForbiddenAccessTest {
 
     @Mock
     private InstitutionRepository institutionRepository;
+
+    @Mock
+    private AuditService auditService;
 
     @Test
     void ownershipGuardBlocksInstitutionUserFromOtherInstitution() {
@@ -197,7 +201,7 @@ class ForbiddenAccessTest {
         when(userInstitutionRepository.existsByUserIdAndInstitutionId(1L, 200L)).thenReturn(false);
 
         OwnershipGuard guard = new OwnershipGuard(userRepository, userInstitutionRepository, applicationRepository);
-        ApplicationService service = new ApplicationService(applicationRepository, institutionRepository, guard);
+        ApplicationService service = new ApplicationService(applicationRepository, institutionRepository, guard, auditService);
 
         assertThrows(AccessDeniedException.class,
                 () -> service.findAll(null, 200L, "inst-a@college.edu.in"));
@@ -205,7 +209,7 @@ class ForbiddenAccessTest {
 
     private MockMvc buildApplicationMockMvc() {
         OwnershipGuard guard = new OwnershipGuard(userRepository, userInstitutionRepository, applicationRepository);
-        ApplicationService service = new ApplicationService(applicationRepository, institutionRepository, guard);
+        ApplicationService service = new ApplicationService(applicationRepository, institutionRepository, guard, auditService);
         return MockMvcBuilders
                 .standaloneSetup(new ApplicationController(service))
                 .setControllerAdvice(new GlobalExceptionHandler())
