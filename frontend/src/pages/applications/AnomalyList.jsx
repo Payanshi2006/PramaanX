@@ -3,6 +3,8 @@ import client from '../../api/axiosClient.js';
 import { unwrapList, unwrapResource, getResourceError } from '../../api/resourceData.js';
 import useResource from '../../hooks/useResource.js';
 
+import { explainFinding } from '../../utils/anomalyReview.js';
+
 const transitions = { OPEN: ['IN_REVIEW'], IN_REVIEW: ['CONFIRMED', 'DISMISSED'], CONFIRMED: ['RESOLVED'] };
 const labels = { IN_REVIEW: 'Start review', CONFIRMED: 'Confirm', DISMISSED: 'Dismiss', RESOLVED: 'Resolve' };
 
@@ -62,7 +64,7 @@ function ReviewModal({ row, busy, error, onClose, onSubmit }) {
       onSubmit('/anomalies/' + row.id + '/review', { reason, status: fields.get('status') });
     }}>
       <h2 id="review-title" className="h5">Review finding #{row.id}</h2>
-      <p><Advisory row={row} /> {row.field?.replaceAll('_', ' ')} / {row.type.replaceAll('_', ' ')}</p>
+      <p><Advisory row={row} /> {explainFinding(row)}</p>
       <Evidence row={row} />
       <label className="form-label" htmlFor="decision">Decision</label>
       <select name="status" id="decision" className="form-select mb-3" required>
@@ -147,7 +149,7 @@ export default function AnomalyList({ id, onChanged }) {
       <div className="d-flex flex-wrap gap-2 align-items-center mb-2">
         <span className={'badge text-bg-' + ({ HIGH: 'danger', MEDIUM: 'warning', LOW: 'secondary' }[row.severity])}>{row.severity}</span>
         <Advisory row={row} />
-        <strong>{row.field?.replaceAll('_', ' ')} / {row.type.replaceAll('_', ' ')}</strong>
+        <strong>{explainFinding(row)}</strong>
         <span className="ms-auto small">{row.status.replaceAll('_', ' ')}</span>
       </div>
       <Evidence row={row} />
