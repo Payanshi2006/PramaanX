@@ -6,6 +6,8 @@ import com.aicte.smartverify.common.exception.ResourceNotFoundException;
 import com.aicte.smartverify.auth.repository.UserRepository;
 import jakarta.persistence.*;
 import java.util.List;
+import java.util.Map;
+import java.util.EnumMap;
 import com.aicte.smartverify.document.entity.DocumentVersion;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -50,18 +52,45 @@ public class AnomalyWorkflow {
         throw new ResourceNotFoundException("Evidence document not found");
     }
 
-    @Transactional(readOnly = true)
-    public List<Item> list(long applicationId) {
+    private static final String SCOPE = """
+             from Anomaly a
+             left join a.comparison c left join a.analysis ai
+             where exists (select v.id from DocumentVersion v
+                 where v.document.applicationId = :applicationId
+                 and (v.id = c.leftVersionId or v.id = c.rightVersionId or v.id = ai.documentVersionId))
+            """;
+
+    public record Counts(long total, Map<AnomalySeverity, Long> bySeverity, Map<AnomalyStatus, Long> byStatus) {}
+
+    private void requireApplication(long applicationId) {
         if (em.find(Application.class, applicationId) == null)
             throw new ResourceNotFoundException("Application not found");
-        return em.createQuery("""
-                select a from Anomaly a
-                left join a.comparison c left join a.analysis ai
-                where exists (select v.id from DocumentVersion v
-                    where v.document.applicationId = :applicationId
-                    and (v.id = c.leftVersionId or v.id = c.rightVersionId or v.id = ai.documentVersionId))
-                order by a.createdAt desc, a.id desc
-                """, Anomaly.class)
+    }
+
+    @Transactional(readOnly = true)
+    public Counts summary(long applicationId) {
+        requireApplication(applicationId);
+        var groups = em.createQuery("select a.severity, a.status, count(a)" + SCOPE
+                        + " group by a.severity, a.status", Object[].class)
+                .setParameter("applicationId", applicationId).getResultList();
+        var severity = new EnumMap<AnomalySeverity, Long>(AnomalySeverity.class);
+        var status = new EnumMap<AnomalyStatus, Long>(AnomalyStatus.class);
+        for (var key : AnomalySeverity.values()) severity.put(key, 0L);
+        for (var key : AnomalyStatus.values()) status.put(key, 0L);
+        long total = 0;
+        for (var group : groups) {
+            long count = (Long) group[2];
+            severity.merge((AnomalySeverity) group[0], count, Long::sum);
+            status.merge((AnomalyStatus) group[1], count, Long::sum);
+            total += count;
+        }
+        return new Counts(total, severity, status);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Item> list(long applicationId) {
+        requireApplication(applicationId);
+        return em.createQuery("select a" + SCOPE + " order by a.createdAt desc, a.id desc", Anomaly.class)
                 .setParameter("applicationId", applicationId)
                 .getResultList().stream().map(this::item).toList();
     }
