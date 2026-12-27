@@ -78,6 +78,21 @@ public class FileValidationService {
             throw new DocumentValidationException(HttpStatus.BAD_REQUEST, "Unable to read uploaded file bytes");
         }
 
+        if (isDisguisedExecutableOrMarkup(header, bytesRead)) {
+            throw new DocumentValidationException(
+                    HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                    "Blocked unsafe file signature; executable or HTML/script content is not allowed"
+            );
+        }
+
+        return detectMimeTypeFromMagicBytes(header, bytesRead);
+    }
+
+    /** Detects a supported MIME type purely from leading magic bytes. */
+    public String detectMimeTypeFromMagicBytes(byte[] header, int bytesRead) {
+        if (header == null || bytesRead <= 0) {
+            return null;
+        }
         if (isPdf(header, bytesRead)) {
             return "application/pdf";
         }
@@ -88,6 +103,14 @@ public class FileValidationService {
             return "image/png";
         }
         return null;
+    }
+
+    private boolean isDisguisedExecutableOrMarkup(byte[] b, int len) {
+        boolean peExecutable = len >= 2 && b[0] == 0x4D && b[1] == 0x5A; // MZ
+        boolean elfBinary = len >= 4 && b[0] == 0x7F && b[1] == 0x45 && b[2] == 0x4C && b[3] == 0x46; // .ELF
+        boolean htmlOrXml = len >= 2 && b[0] == '<'
+                && (b[1] == '!' || b[1] == '?' || b[1] == 'h' || b[1] == 'H' || b[1] == 's' || b[1] == 'S');
+        return peExecutable || elfBinary || htmlOrXml;
     }
 
     private boolean isPdf(byte[] b, int len) {

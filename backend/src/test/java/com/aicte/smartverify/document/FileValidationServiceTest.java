@@ -94,4 +94,30 @@ class FileValidationServiceTest {
         );
         assertEquals(415, ex.getStatus().value());
     }
+
+    @Test
+    void rejectsDisguisedExecutableAndHtmlPayloadsWith415() {
+        byte[] exeBytes = new byte[]{0x4D, 0x5A, 0x00, 0x00, 0x00, 0x00};
+        MockMultipartFile exe = new MockMultipartFile("file", "payload.pdf", "application/pdf", exeBytes);
+        DocumentValidationException exeEx = assertThrows(
+                DocumentValidationException.class,
+                () -> validator.validate(exe, defaultDocType())
+        );
+        assertEquals(415, exeEx.getStatus().value());
+
+        byte[] htmlBytes = "<html><body>evil</body></html>".getBytes(StandardCharsets.UTF_8);
+        MockMultipartFile html = new MockMultipartFile("file", "page.pdf", "application/pdf", htmlBytes);
+        DocumentValidationException htmlEx = assertThrows(
+                DocumentValidationException.class,
+                () -> validator.validate(html, defaultDocType())
+        );
+        assertEquals(415, htmlEx.getStatus().value());
+    }
+
+    @Test
+    void detectsSupportedMagicBytesAndRejectsTruncatedHeaders() {
+        byte[] pdfHeader = "%PDF-1.4".getBytes(StandardCharsets.US_ASCII);
+        assertEquals("application/pdf", validator.detectMimeTypeFromMagicBytes(pdfHeader, pdfHeader.length));
+        assertEquals(null, validator.detectMimeTypeFromMagicBytes(new byte[]{0x25, 0x50}, 2));
+    }
 }
