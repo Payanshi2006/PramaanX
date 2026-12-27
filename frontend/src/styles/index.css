@@ -116,3 +116,14 @@ h1 { font-size: clamp(1.65rem, 3vw, 2rem); font-weight: 700; letter-spacing: -.0
 .application-tabs { align-items: stretch; }
 .application-tabs .btn { white-space: nowrap; }
 @media (max-width: 767px) { .application-tabs { gap: 8px; } .application-tabs .btn { font-size: .82rem; padding: 9px 12px; } }
+
+/* Contain wide tables and long API text within the mobile workspace. */
+.application-table-region { max-width: 100%; overscroll-behavior-x: contain; scrollbar-gutter: stable; }
+.surface, .main-content, .main-content section { min-width: 0; }
+.main-content h1, .main-content h2, .main-content p, .main-content a { overflow-wrap: anywhere; }
+.table-responsive { max-width: 100%; }
+@media (max-width: 767px) {
+  .application-filters > div { min-width: 0; }
+  .topbar > div { min-width: 0; max-width: 100%; gap: 10px !important; }
+  .stat-value { font-size: clamp(1.4rem, 7vw, 2.1rem); overflow-wrap: anywhere; }
+}
