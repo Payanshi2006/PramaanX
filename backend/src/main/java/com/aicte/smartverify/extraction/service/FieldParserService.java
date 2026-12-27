@@ -19,8 +19,9 @@ import java.util.regex.Pattern;
 public class FieldParserService {
 
     private static final List<Pattern> INSTITUTION_PATTERNS = List.of(
-            Pattern.compile("(?im)^\\s*(?:institution\\s+name|name\\s+of\\s+(?:the\\s+)?institution|institute\\s+name|college\\s+name|university\\s+name)\\s*[:\\-]\\s*(.+)$"),
-            Pattern.compile("(?im)^\\s*(?:awarded\\s+to|issued\\s+to|granted\\s+to|certifies\\s+that)\\s+([A-Z][A-Za-z0-9&.,'()\\-\\s]{4,120})(?:\\.|,|$)")
+            Pattern.compile("(?im)^\\s*(?:institution\\s+name|name\\s+of\\s+(?:the\\s+)?(?:institution|institute|college|university)|applicant\\s+institution|institute\\s+name|college\\s+name|university\\s+name)\\s*[:\\-;|]\\s*(.+)$"),
+            Pattern.compile("(?im)^\\s*(?:this\\s+is\\s+to\\s+certify\\s+that|approval\\s+(?:is\\s+)?granted\\s+to|in\\s+favou?r\\s+of|awarded\\s+to|issued\\s+to|granted\\s+to|certifies\\s+that)\\s+([A-Z][A-Za-z0-9&.,'()\\-\\s]{4,140}?)(?:\\s+(?:has|have|is|are|located|situated|vide|bearing)|\\.|,|$)"),
+            Pattern.compile("(?m)^\\s*([A-Z][A-Za-z0-9&.,'()\\-\\s]{4,100}\\b(?:Institute\\s+of\\s+[A-Za-z\\s]+|College\\s+of\\s+[A-Za-z\\s]+|University|Polytechnic))\\s*$")
     );
 
     private static final List<Pattern> ADDRESS_PATTERNS = List.of(
@@ -142,7 +143,9 @@ public class FieldParserService {
         }
         String cleaned = value.trim()
                 .replaceAll("\\s{2,}", " ")
-                .replaceAll("[,;:]+$", "");
+                .replaceAll("^[,;:|_~\\-]+\\s*", "")
+                .replaceAll("[,;:|_~\\-]+$", "")
+                .trim();
         if (cleaned.isBlank()) {
             return null;
         }
