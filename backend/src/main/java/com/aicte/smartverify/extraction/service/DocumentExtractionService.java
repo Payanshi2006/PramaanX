@@ -43,6 +43,11 @@ public class DocumentExtractionService {
     private final UnreadableScanFlagger unreadableScanFlagger;
     private final DocumentAccessGuard accessGuard;
 
+    public ExtractedDataResponse reExtract(Long documentId, Authentication authentication) {
+        log.info("Re-extraction requested for document {}", documentId);
+        return extract(documentId, authentication);
+    }
+
     public ExtractedDataResponse extract(Long documentId, Authentication authentication) {
         Document document = documentRepository.findById(documentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Document", "id", documentId));
