@@ -26,6 +26,19 @@ export function createReviewApi(api = client) {
     async verifyStored(document, { signal } = {}) { return unwrapResource(await api.post(`/verification/${recordId(document.id)}/stored`, undefined, { signal, timeout: 120000 })); },
     async reviewQueue({ signal } = {}) { return unwrapList(await api.get('/verification/manual-review-queue', { signal })); },
     async history(documentId, { signal } = {}) { return unwrapList(await api.get(`/verification/${recordId(documentId)}/history`, { signal })); },
+    async sources({ signal, active } = {}) {
+      const query = typeof active === 'boolean' ? `?active=${active}` : '';
+      return unwrapList(await api.get(`/verification/sources${query}`, { signal }));
+    },
+    async createSource(payload, { signal } = {}) {
+      return unwrapResource(await api.post('/verification/sources', payload, { signal }));
+    },
+    async updateSource(id, payload, { signal } = {}) {
+      return unwrapResource(await api.put(`/verification/sources/${recordId(id)}`, payload, { signal }));
+    },
+    async deactivateSource(id, { signal } = {}) {
+      return unwrapResource(await api.delete(`/verification/sources/${recordId(id)}`, { signal }));
+    },
   };
 }
 
