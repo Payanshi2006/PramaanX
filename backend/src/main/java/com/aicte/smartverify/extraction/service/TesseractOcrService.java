@@ -24,6 +24,10 @@ public class TesseractOcrService {
     }
 
     public String recognize(BufferedImage image) {
+        if (isBlankImage(image)) {
+            log.info("Skipping OCR for null or blank image");
+            return "";
+        }
         // A missing language file can crash the native library, so check first.
         if (!tessdataPath.isBlank()
                 && !Files.exists(Path.of(tessdataPath, language + ".traineddata"))) {
@@ -41,5 +45,23 @@ public class TesseractOcrService {
             log.error("Tesseract OCR failed", ex);
             throw new ExtractionException("OCR failed; check the Tesseract installation", ex);
         }
+    }
+
+    /** Returns true when an image is null, empty, or contains a single uniform color. */
+    boolean isBlankImage(BufferedImage image) {
+        if (image == null || image.getWidth() == 0 || image.getHeight() == 0) {
+            return true;
+        }
+        int stepX = Math.max(1, image.getWidth() / 64);
+        int stepY = Math.max(1, image.getHeight() / 64);
+        int reference = image.getRGB(0, 0);
+        for (int y = 0; y < image.getHeight(); y += stepY) {
+            for (int x = 0; x < image.getWidth(); x += stepX) {
+                if (image.getRGB(x, y) != reference) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 }

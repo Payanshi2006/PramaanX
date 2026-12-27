@@ -55,6 +55,23 @@ class PdfBoxTextExtractorTest {
         assertThrows(ExtractionException.class, () -> extractor.extractPages(file));
     }
 
+    @Test
+    void rejectsTruncatedAndEmptyPdfFiles() throws IOException {
+        Path truncated = Files.writeString(directory.resolve("truncated.pdf"), "%PDF-1.7\n1 0 obj\n<< /Type /Catalog");
+        ExtractionException truncatedEx = assertThrows(ExtractionException.class, () -> extractor.extractPages(truncated));
+        assertEquals("PDF could not be read", truncatedEx.getMessage());
+
+        Path empty = Files.write(directory.resolve("empty.pdf"), new byte[0]);
+        ExtractionException emptyEx = assertThrows(ExtractionException.class, () -> extractor.extractPages(empty));
+        assertEquals("PDF could not be read", emptyEx.getMessage());
+    }
+
+    @Test
+    void formatsEmptyPageListAndSkipsBlankPages() {
+        assertEquals("", extractor.formatPages(List.of()));
+        assertEquals("--- Page 2 ---\n" + LINE, extractor.formatPages(List.of("", LINE, "   ")));
+    }
+
     private Path createPdf(String name, String password, String... pageTexts) throws IOException {
         Path file = directory.resolve(name);
         try (PDDocument document = new PDDocument()) {
