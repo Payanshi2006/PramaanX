@@ -57,7 +57,7 @@ public class TextExtractionService {
         ExtractionMethod method = scanned.isEmpty() ? ExtractionMethod.PDFBOX
                 : scanned.size() == pages.size() ? ExtractionMethod.TESSERACT
                 : ExtractionMethod.HYBRID;
-        return new ExtractionResult(method, String.join("\n\n", pages).strip(), pages.size());
+        return new ExtractionResult(method, pdfExtractor.formatPages(pages), pages.size());
     }
 
     private void ocrPages(Path file, List<String> pages, List<Integer> scanned) {
