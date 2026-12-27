@@ -33,4 +33,24 @@ class ComparisonBoundaryTest {
         assertEquals(1, rows.size());
         assertEquals("MISMATCH", rows.getFirst().getAnomalyType());
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"institution_name", "registration_id", "certificate_id", "address", "valid_until"})
+    void missingOnEitherSideIsOneMediumFinding(String field) {
+        var present = Map.of(field, "2028-01-01");
+        for (var missing : List.of(Map.<String, String>of(), Map.of(field, "  "))) {
+            for (var rows : List.of(compare(present, missing), compare(missing, present))) {
+                assertEquals(1, rows.size());
+                var issue = rows.getFirst();
+                assertEquals(field, issue.getFieldName());
+                assertEquals("MISSING", issue.getAnomalyType());
+                assertEquals(AnomalySeverity.MEDIUM, issue.getSeverity());
+            }
+        }
+    }
+
+    @Test
+    void noInventedFieldsWhenBothSourcesOmitThem() {
+        assertTrue(compare(Map.of(), Map.of()).isEmpty());
+    }
 }
