@@ -1,5 +1,7 @@
 package com.aicte.smartverify.extraction.service;
 
+import com.aicte.smartverify.audit.entity.AuditAction;
+import com.aicte.smartverify.audit.service.AuditService;
 import com.aicte.smartverify.common.exception.ResourceNotFoundException;
 import com.aicte.smartverify.document.exception.DocumentValidationException;
 import org.springframework.http.HttpStatus;
@@ -25,6 +27,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 
 /** Runs extraction, parses structured key fields, and flags unreadable scans. No transaction is held open during OCR. */
 @Slf4j
@@ -42,6 +47,7 @@ public class DocumentExtractionService {
     private final ConfidenceScoreCalculator confidenceScoreCalculator;
     private final UnreadableScanFlagger unreadableScanFlagger;
     private final DocumentAccessGuard accessGuard;
+    private final AuditService auditService;
 
     public ExtractedDataResponse reExtract(Long documentId, Authentication authentication) {
         log.info("Re-extraction requested for document {}", documentId);
@@ -122,24 +128,36 @@ public class DocumentExtractionService {
                     HttpStatus.BAD_REQUEST, "Expiry date cannot be earlier than issue date");
         }
 
+        List<String> changes = new ArrayList<>();
         if (request.institutionName() != null) {
-            data.setInstitutionName(blankToNull(request.institutionName()));
+            String next = blankToNull(request.institutionName());
+            recordChange(changes, "institutionName", data.getInstitutionName(), next);
+            data.setInstitutionName(next);
         }
         if (request.certificateNumber() != null) {
-            data.setCertificateNumber(blankToNull(request.certificateNumber()));
+            String next = blankToNull(request.certificateNumber());
+            recordChange(changes, "certificateNumber", data.getCertificateNumber(), next);
+            data.setCertificateNumber(next);
         }
         if (request.issueDate() != null) {
+            recordChange(changes, "issueDate", data.getIssueDate(), request.issueDate());
             data.setIssueDate(request.issueDate());
         }
         if (request.expiryDate() != null) {
+            recordChange(changes, "expiryDate", data.getExpiryDate(), request.expiryDate());
             data.setExpiryDate(request.expiryDate());
         }
         if (request.address() != null) {
-            data.setAddress(blankToNull(request.address()));
+            String next = blankToNull(request.address());
+            recordChange(changes, "address", data.getAddress(), next);
+            data.setAddress(next);
         }
         if (request.rawText() != null) {
             if (data.getOriginalRawText() == null) {
                 data.setOriginalRawText(data.getRawText());
+            }
+            if (!Objects.equals(data.getRawText(), request.rawText())) {
+                changes.add("rawText updated");
             }
             data.setRawText(request.rawText());
         }
@@ -163,7 +181,32 @@ public class DocumentExtractionService {
             data.setUnreadableReason(null);
         }
 
-        return ExtractedDataResponse.from(extractedDataRepository.save(data));
+        ExtractedData saved = extractedDataRepository.save(data);
+        if (!changes.isEmpty() && authentication != null) {
+            String summary = buildEditSummary(document, changes);
+            auditService.log(document.getApplicationId(), AuditAction.EXTRACTED_FIELD_EDITED, summary, authentication);
+        }
+        return ExtractedDataResponse.from(saved);
+    }
+
+    private void recordChange(List<String> changes, String field, Object previous, Object next) {
+        if (!Objects.equals(previous, next)) {
+            changes.add(field + ": '" + formatAuditValue(previous) + "' -> '" + formatAuditValue(next) + "'");
+        }
+    }
+
+    private String formatAuditValue(Object value) {
+        if (value == null) {
+            return "(empty)";
+        }
+        String text = value.toString().replaceAll("\\s+", " ").trim();
+        return text.length() > 60 ? text.substring(0, 57) + "..." : text;
+    }
+
+    private String buildEditSummary(Document document, List<String> changes) {
+        String prefix = "Edited extracted fields for " + document.getOriginalFilename() + " (#" + document.getId() + "): ";
+        String combined = prefix + String.join("; ", changes);
+        return combined.length() > 500 ? combined.substring(0, 497) + "..." : combined;
     }
 
     @Transactional(readOnly = true)
