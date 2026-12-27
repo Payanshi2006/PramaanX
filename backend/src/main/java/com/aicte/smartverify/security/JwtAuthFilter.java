@@ -66,7 +66,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 }
             }
         } catch (JwtException | IllegalArgumentException | UsernameNotFoundException ex) {
-            log.debug("JWT authentication failed for request {}: {}", request.getRequestURI(), ex.getMessage());
+            log.debug("JWT authentication failed for request {} ({})", request.getRequestURI(), ex.getClass().getSimpleName());
             SecurityContextHolder.clearContext();
         }
 
