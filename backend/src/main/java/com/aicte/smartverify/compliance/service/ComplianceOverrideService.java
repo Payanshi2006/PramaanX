@@ -18,6 +18,9 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class ComplianceOverrideService {
 
+    static final int MIN_COMMENT_LENGTH = 10;
+    static final int MAX_COMMENT_LENGTH = 500;
+
     private final ComplianceResultRepository resultRepository;
     private final WorkspaceAccess access;
 
@@ -36,6 +39,7 @@ public class ComplianceOverrideService {
         if (request.status() == ComplianceStatus.PENDING) {
             throw new IllegalArgumentException("Cannot override a checklist item to PENDING");
         }
+        String comment = validateComment(request.comment());
 
         User reviewer = access.currentUser(authentication);
         access.requireApplication(applicationId, reviewer);
@@ -49,9 +53,20 @@ public class ComplianceOverrideService {
                     "Only MANUAL_REVIEW_REQUIRED or previously overridden items can be overridden");
         }
 
-        String comment = request.comment() == null ? null : request.comment().strip();
         result.applyOverride(request.status(), comment, reviewer.getId());
         ComplianceResult saved = resultRepository.save(result);
         return ComplianceReportResponse.Item.from(saved);
+    }
+
+    private String validateComment(String rawComment) {
+        String trimmed = rawComment == null ? "" : rawComment.strip();
+        if (trimmed.isEmpty()) {
+            throw new IllegalArgumentException("Override justification comment is required");
+        }
+        if (trimmed.length() < MIN_COMMENT_LENGTH || trimmed.length() > MAX_COMMENT_LENGTH) {
+            throw new IllegalArgumentException(
+                    "Override comment must be between " + MIN_COMMENT_LENGTH + " and " + MAX_COMMENT_LENGTH + " characters");
+        }
+        return trimmed;
     }
 }
