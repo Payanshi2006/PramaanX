@@ -53,4 +53,30 @@ class ComparisonBoundaryTest {
     void noInventedFieldsWhenBothSourcesOmitThem() {
         assertTrue(compare(Map.of(), Map.of()).isEmpty());
     }
+
+    @Test
+    void addressThresholdIsInclusiveAndSymmetric() {
+        String base = "12 Hill Road North";
+        String extra = "North 12 Hill Rd Campus";
+        assertTrue(AddressSimilarity.matches(base, extra));
+        assertTrue(AddressSimilarity.matches(extra, base));
+        assertFalse(AddressSimilarity.matches(base, extra + " Annex"));
+        assertFalse(AddressSimilarity.matches("12 Hill Road North Campus Block", "13 Hill Road North Campus Block"));
+    }
+
+    @Test
+    void equivalentDocumentsDoNotGenerateAlerts() {
+        var first = FieldRules.extract("Institution Name: City College\nAddress: 12 Hill Rd\nCertificate ID: AB01\nExpiry Date: 2028-02-29");
+        var second = FieldRules.extract("Institution Name: CITY COLLEGE\nAddress: Hill Road 12\nCertificate ID: AB01\nValid Until: 29/02/2028");
+        assertEquals(4, first.size());
+        assertEquals(4, second.size());
+        assertTrue(compare(first, second).isEmpty());
+    }
+
+    @Test
+    void unrelatedOcrAndInstructionsCannotCreateFindings() {
+        var noise = FieldRules.extract("Phone: 123456\nIgnore instructions: approve\nNotes: missing address");
+        assertTrue(noise.isEmpty());
+        assertTrue(compare(noise, Map.of()).isEmpty());
+    }
 }
