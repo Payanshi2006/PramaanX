@@ -13,6 +13,8 @@ import java.time.ZoneOffset;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ExpiryDateCheckerTest {
 
@@ -60,5 +62,23 @@ class ExpiryDateCheckerTest {
     @Test
     void noDocumentsIsNotApplicable() {
         assertEquals(ComplianceStatus.NOT_APPLICABLE, check(true));
+    }
+
+    @Test
+    void expiringWithinThirtyDaysReturnsCompliantWithWarning() {
+        ComplianceRule rule = ComplianceRule.builder()
+                .ruleType(RuleType.EXPIRY_CHECK).mandatory(true).build();
+        RuleOutcome fifteenDays = checker.check(rule, List.of(doc(TODAY.plusDays(15))));
+        assertEquals(ComplianceStatus.COMPLIANT, fifteenDays.status());
+        assertTrue(fifteenDays.reason().startsWith("WARNING:"));
+        assertTrue(fifteenDays.reason().contains("15 days"));
+
+        RuleOutcome thirtyDays = checker.check(rule, List.of(doc(TODAY.plusDays(30))));
+        assertEquals(ComplianceStatus.COMPLIANT, thirtyDays.status());
+        assertTrue(thirtyDays.reason().startsWith("WARNING:"));
+
+        RuleOutcome thirtyOneDays = checker.check(rule, List.of(doc(TODAY.plusDays(31))));
+        assertEquals(ComplianceStatus.COMPLIANT, thirtyOneDays.status());
+        assertFalse(thirtyOneDays.reason().startsWith("WARNING:"));
     }
 }

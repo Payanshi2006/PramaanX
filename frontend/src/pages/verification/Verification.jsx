@@ -4,6 +4,7 @@ import { getResourceError } from '../../api/resourceData.js';
 import useAuth from '../../hooks/useAuth.js';
 import useResource from '../../hooks/useResource.js';
 import StatePanel from '../../components/StatePanel.jsx';
+import SourceRegistryPanel from '../../components/verification/SourceRegistryPanel.jsx';
 import { displayDate } from '../../utils/display.js';
 
 const load = (signal) => api.reviewQueue({ signal });
@@ -30,7 +31,7 @@ export default function Verification() {
   const { user } = useAuth();
   return <section aria-labelledby="page-title">
     <p className="eyebrow">Verification</p><h1 id="page-title" className="mb-3">Manual review queue</h1>
-    {['ADMIN', 'OFFICER'].includes(user.role) ? <Queue />
+    {['ADMIN', 'OFFICER'].includes(user.role) ? <><Queue /><SourceRegistryPanel /></>
       : <StatePanel title="Reviewer access required" message="The review queue is available to Officer and Admin accounts." />}
   </section>;
 }

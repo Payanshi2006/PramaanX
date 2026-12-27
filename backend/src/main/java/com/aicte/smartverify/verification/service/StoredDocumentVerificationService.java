@@ -1,6 +1,8 @@
 package com.aicte.smartverify.verification.service;
 
 import com.aicte.smartverify.activity.service.WorkspaceAccess;
+import com.aicte.smartverify.audit.entity.AuditAction;
+import com.aicte.smartverify.audit.service.AuditService;
 import com.aicte.smartverify.auth.entity.User;
 import com.aicte.smartverify.common.exception.ResourceNotFoundException;
 import com.aicte.smartverify.document.entity.Document;
@@ -24,6 +26,7 @@ public class StoredDocumentVerificationService {
     private final LocalStorageService storage;
     private final WorkspaceAccess access;
     private final VerificationService verificationService;
+    private final AuditService auditService;
 
     @Transactional
     public VerificationRecordResponse verify(Long documentId, Authentication authentication) {
@@ -37,7 +40,19 @@ public class StoredDocumentVerificationService {
         } catch (IOException ex) {
             throw new ResourceNotFoundException("Stored file", "documentId", documentId);
         }
-        return verificationService.verifyUploadedFile(documentId, document.getApplicationId(),
-                document.getOriginalFilename(), document.getMimeType(), content, null, null);
+        VerificationRecordResponse response = verificationService.verifyUploadedFile(
+                documentId, document.getApplicationId(),
+                document.getOriginalFilename(), document.getMimeType(), content, null, user.getId());
+        String summary = buildAuditSummary(document, response);
+        auditService.log(document.getApplicationId(), AuditAction.VERIFICATION_RUN, summary, authentication);
+        return response;
+    }
+
+    private String buildAuditSummary(Document document, VerificationRecordResponse response) {
+        String file = document.getOriginalFilename() == null || document.getOriginalFilename().isBlank()
+                ? "document #" + document.getId()
+                : document.getOriginalFilename().strip();
+        String base = "Verification (" + response.getMethod() + ") on " + file + ": " + response.getStatus();
+        return base.length() > 500 ? base.substring(0, 497) + "..." : base;
     }
 }

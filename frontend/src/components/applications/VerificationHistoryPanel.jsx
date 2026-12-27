@@ -4,7 +4,7 @@ import api from '../../api/reviewApi.js';
 import activity from '../../api/activityApi.js';
 import { getResourceError } from '../../api/resourceData.js';
 import { selectedDocument } from '../../config/applicationSections.js';
-import { reviewStatus } from '../../utils/reviewStatus.js';
+import { isQrWarning, reviewStatus } from '../../utils/reviewStatus.js';
 import { announceActivityChange } from '../../utils/activityEvents.js';
 import useResource from '../../hooks/useResource.js';
 import StatePanel from '../StatePanel.jsx';
@@ -31,7 +31,17 @@ function History({ document }) {
     {history.status === 'loading' ? <StatePanel title="Loading verification history" message="Getting recorded source checks..." loading />
       : history.status === 'error' ? <StatePanel title="Verification history unavailable" message={getResourceError(history.error).message} error onRetry={history.retry} />
         : history.data.length === 0 ? <StatePanel title="No verification checks recorded" message="The document has not been verified by this workflow." />
-          : <ul className="list-group">{history.data.map((entry) => { const state = reviewStatus(entry.status, 'verification', entry.verified, entry.needsHumanReview); return <li key={entry.id} className="list-group-item p-3"><div className="d-flex flex-wrap justify-content-between gap-2"><strong>{entry.method?.replaceAll('_', ' ') || 'Source check'}</strong><span className={`badge text-bg-${state.tone}`}>{state.label}</span></div><p className="my-2">{entry.responseSummary || 'No summary recorded.'}</p><p className="small text-secondary mb-0">{entry.sourceName || 'No registered source recorded'}</p></li>; })}</ul>}
+          : <ul className="list-group">{history.data.map((entry) => {
+            const state = reviewStatus(entry.status, 'verification', entry.verified, entry.needsHumanReview);
+            const warning = isQrWarning(entry.responseSummary);
+            return <li key={entry.id} className="list-group-item p-3">
+              <div className="d-flex flex-wrap justify-content-between gap-2"><strong>{entry.method?.replaceAll('_', ' ') || 'Source check'}</strong><span className={`badge text-bg-${state.tone}`}>{state.label}</span></div>
+              {warning
+                ? <div role="alert" className="alert alert-warning py-2 my-2 mb-2 small"><strong>QR Warning:</strong> {entry.responseSummary}</div>
+                : <p className="my-2">{entry.responseSummary || 'No summary recorded.'}</p>}
+              <p className="small text-secondary mb-0">{entry.sourceName || 'No registered source recorded'}</p>
+            </li>;
+          })}</ul>}
   </>;
 }
 

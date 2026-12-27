@@ -15,6 +15,16 @@ export function reviewStatus(value, domain = 'compliance', verified = false, nee
   return { label: known?.[0] || (typeof value === 'string' && value ? value.replaceAll('_', ' ').toLowerCase() : 'Unknown'), tone: known?.[1] || 'secondary' };
 }
 
+export function isQrWarning(summary) {
+  if (typeof summary !== 'string') return false;
+  return /^(invalid qr content warning:|qr url blocked)/i.test(summary.trim());
+}
+
+export function isExpiryWarning(reason) {
+  if (typeof reason !== 'string') return false;
+  return /^warning:.*expir/i.test(reason.trim());
+}
+
 export function normalizeCompliance(items) {
   return items.map((item) => {
     const ruleCode = item?.ruleCode || item?.rule?.ruleCode;

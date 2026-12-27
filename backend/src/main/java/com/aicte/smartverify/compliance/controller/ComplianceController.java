@@ -8,8 +8,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import com.aicte.smartverify.compliance.dto.ComplianceReportResponse;
 import com.aicte.smartverify.compliance.dto.ComplianceSummary;
 import com.aicte.smartverify.compliance.dto.EvaluationRequest;
+import com.aicte.smartverify.compliance.dto.OverrideRequest;
+import com.aicte.smartverify.compliance.entity.ComplianceStatus;
+import com.aicte.smartverify.compliance.service.ComplianceOverrideService;
 import com.aicte.smartverify.compliance.service.ComplianceReportService;
 import com.aicte.smartverify.compliance.service.ComplianceResultService;
+import java.util.Locale;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -32,6 +36,7 @@ public class ComplianceController {
 
     private final ComplianceResultService resultService;
     private final ComplianceReportService reportService;
+    private final ComplianceOverrideService overrideService;
     private final ApplicationDocumentSnapshotProvider snapshotProvider;
     private final WorkspaceAccess access;
 
@@ -51,8 +56,10 @@ public class ComplianceController {
     @GetMapping("/{applicationId}")
     @PreAuthorize("hasAnyRole('ADMIN','OFFICER')")
     public ResponseEntity<ApiResponse<ComplianceReportResponse>> get(
-            @PathVariable("applicationId") Long applicationId) {
-        return ResponseEntity.ok(ApiResponse.success(reportService.getReport(applicationId)));
+            @PathVariable("applicationId") Long applicationId,
+            @RequestParam(name = "status", required = false) String status) {
+        return ResponseEntity.ok(ApiResponse.success(
+                reportService.getReport(applicationId, parseStatus(status))));
     }
 
     @GetMapping("/{applicationId}/summary")
@@ -70,5 +77,30 @@ public class ComplianceController {
         resultService.evaluateAndSave(applicationId, request.category(), request.documents());
         return ResponseEntity.ok(ApiResponse.success("Compliance evaluated",
                 reportService.getReport(applicationId)));
+    }
+
+    @PostMapping("/{applicationId}/results/{resultId}/override")
+    @PreAuthorize("hasAnyRole('ADMIN','OFFICER')")
+    public ResponseEntity<ApiResponse<ComplianceReportResponse.Item>> override(
+            @PathVariable("applicationId") Long applicationId,
+            @PathVariable("resultId") Long resultId,
+            @Valid @RequestBody OverrideRequest request,
+            Authentication authentication) {
+        ComplianceReportResponse.Item updated =
+                overrideService.override(applicationId, resultId, request, authentication);
+        return ResponseEntity.ok(ApiResponse.success("Compliance result overridden", updated));
+    }
+
+    private ComplianceStatus parseStatus(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return ComplianceStatus.valueOf(value.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException(
+                    "Unknown compliance status: " + value
+                            + ". Use PENDING, COMPLIANT, NON_COMPLIANT, MANUAL_REVIEW_REQUIRED or NOT_APPLICABLE");
+        }
     }
 }

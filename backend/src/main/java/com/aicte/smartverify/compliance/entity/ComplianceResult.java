@@ -70,12 +70,38 @@ public class ComplianceResult extends BaseEntity {
     @Column(name = "evaluated_at")
     private Instant evaluatedAt;
 
+    @Builder.Default
+    @Column(name = "overridden", nullable = false)
+    private boolean overridden = false;
+
+    @Column(name = "override_comment", length = 500)
+    private String overrideComment;
+
+    @Column(name = "overridden_by")
+    private Long overriddenBy;
+
+    @Column(name = "overridden_at")
+    private Instant overriddenAt;
+
     /** Stores the evaluation outcome and stamps the time it was evaluated. */
     public void recordOutcome(ComplianceStatus outcome, String outcomeReason, Long evidenceDocumentId) {
         this.status = Objects.requireNonNull(outcome, "outcome must not be null");
         this.reason = outcomeReason;
         this.documentId = evidenceDocumentId;
         this.evaluatedAt = Instant.now();
+        this.overridden = false;
+        this.overrideComment = null;
+        this.overriddenBy = null;
+        this.overriddenAt = null;
+    }
+
+    /** Records a reviewer override while preserving the original automated reason. */
+    public void applyOverride(ComplianceStatus newStatus, String comment, Long reviewerUserId) {
+        this.status = Objects.requireNonNull(newStatus, "newStatus must not be null");
+        this.overridden = true;
+        this.overrideComment = comment;
+        this.overriddenBy = reviewerUserId;
+        this.overriddenAt = Instant.now();
     }
 
     /** True when nothing needs to be done: the rule is met or does not apply. */
