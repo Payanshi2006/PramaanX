@@ -30,6 +30,16 @@ class ReportEdgeCasesTest {
   Files.createDirectories(Path.of("target/report-samples"));Files.write(Path.of("target/report-samples/"+name+".pdf"),bytes);
   try(var pdf=Loader.loadPDF(bytes)) { assertTrue(pdf.getNumberOfPages()>0);return new PDFTextStripper().getText(pdf); }
  }
+ @Test void flaggedPdfPreservesSeverityStatusAdvisoryAndEvidenceCounts()throws Exception {
+  var findings=List.of(
+   new AnomalyWorkflow.Item(1L,"name","MISMATCH",AnomalySeverity.HIGH,AnomalyStatus.OPEN,"***AB",true,List.of(new AnomalyWorkflow.EvidenceDoc(3L,8L,2))),
+   new AnomalyWorkflow.Item(2L,"address","MISMATCH",AnomalySeverity.MEDIUM,AnomalyStatus.IN_REVIEW,"***CD",false,List.of()),
+   new AnomalyWorkflow.Item(3L,"name","MISMATCH",AnomalySeverity.LOW,AnomalyStatus.RESOLVED,"***EF",false,List.of()));
+  var checks=List.of(new ComplianceReportResponse.Item("EXP-01","Certificate expiry",true,ComplianceStatus.NON_COMPLIANT,"Certificate expired",3L,Instant.EPOCH));
+  var text=textAndSave(generate(findings,checks,new ComplianceSummary(0,ComplianceStatus.NON_COMPLIANT,1,0,1,0,0)),"day7-flags");
+  for(String expected:List.of("Saved findings: 3","Severity HIGH: 1","Severity MEDIUM: 1","Severity LOW: 1","Review status OPEN: 1","Review status IN_REVIEW: 1","Review status RESOLVED: 1","AI advisory","NON_COMPLIANT","Certificate expired","Source document #3 | Version 2 (#8)","***AB")) assertTrue(text.contains(expected),expected);
+  assertEquals(3,text.split("Finding #",-1).length-1);
+ }
  @Test void zeroFindingsAndNoEvaluationsNeverClaimsApproval()throws Exception {
   var text=textAndSave(generate(List.of(),List.of(),null),"day7-zero");
   assertTrue(text.contains("Saved findings: 0"));
