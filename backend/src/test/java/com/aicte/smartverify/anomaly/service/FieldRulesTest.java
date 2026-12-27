@@ -25,11 +25,14 @@ class FieldRulesTest {
         var rows = compare("Institution Name: College A\nCertificate ID: 00123456",
                 "Institution Name: College B\nCertificate No.: 123456");
         assertEquals(2, rows.size());
-        assertEquals(AnomalySeverity.HIGH, rows.getFirst().getSeverity());
-        assertEquals(AnomalySeverity.MEDIUM, rows.getLast().getSeverity());
+        var byField = rows.stream().collect(java.util.stream.Collectors.toMap(Anomaly::getFieldName, row -> row));
+        var certificate = byField.get("certificate_id");
+        assertEquals(AnomalySeverity.HIGH, certificate.getSeverity());
+        assertEquals(AnomalySeverity.MEDIUM, byField.get("institution_name").getSeverity());
         assertTrue(rows.stream().allMatch(row -> row.getStatus() == OPEN));
-        assertFalse(rows.getFirst().getEvidence().contains("123456"));
-        assertTrue(rows.getFirst().getEvidence().contains("\"rightVersionId\":15"));
+        assertFalse(certificate.getEvidence().contains("123456"));
+        var evidence = GeminiPrompt.JSON.readTree(certificate.getEvidence());
+        assertEquals(15L, evidence.get("rightVersionId").asLong());
         assertFalse(CertificateIds.matches("a1", "A1"));
     }
 

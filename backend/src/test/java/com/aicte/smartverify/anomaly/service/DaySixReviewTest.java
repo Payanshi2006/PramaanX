@@ -25,8 +25,10 @@ class DaySixReviewTest {
         var rows = FieldRules.compare(pair,
                 Map.of("registration_id", "001234", "valid_until", "2028-02-29"),
                 Map.of("valid_until", "02/03/2028"));
-        assertEquals(List.of("MISSING", "UNREADABLE"), rows.stream().map(Anomaly::getAnomalyType).toList());
-        assertFalse(rows.getFirst().getEvidence().contains("001234"));
+        var reasons = rows.stream().collect(java.util.stream.Collectors.toMap(
+                Anomaly::getFieldName, Anomaly::getAnomalyType));
+        assertEquals(Map.of("registration_id", "MISSING", "valid_until", "UNREADABLE"), reasons);
+        assertTrue(rows.stream().noneMatch(row -> row.getEvidence().contains("001234")));
     }
 
     @Test
