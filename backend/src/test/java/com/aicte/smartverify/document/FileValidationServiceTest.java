@@ -120,4 +120,23 @@ class FileValidationServiceTest {
         assertEquals("application/pdf", validator.detectMimeTypeFromMagicBytes(pdfHeader, pdfHeader.length));
         assertEquals(null, validator.detectMimeTypeFromMagicBytes(new byte[]{0x25, 0x50}, 2));
     }
+
+    @Test
+    void rejectsFileStrictlyOver10MbWith413AndAllowsExactLimit() {
+        int tenMb = 10 * 1024 * 1024;
+        byte[] exactLimitBytes = new byte[tenMb];
+        byte[] header = "%PDF-1.7\n".getBytes(StandardCharsets.US_ASCII);
+        System.arraycopy(header, 0, exactLimitBytes, 0, header.length);
+        MockMultipartFile exactLimit = new MockMultipartFile("file", "exact-10mb.pdf", "application/pdf", exactLimitBytes);
+        assertEquals(tenMb, validator.validate(exactLimit, defaultDocType()).fileSizeBytes());
+
+        byte[] overLimitBytes = new byte[tenMb + 1];
+        System.arraycopy(header, 0, overLimitBytes, 0, header.length);
+        MockMultipartFile overLimit = new MockMultipartFile("file", "over-10mb.pdf", "application/pdf", overLimitBytes);
+        DocumentValidationException ex = assertThrows(
+                DocumentValidationException.class,
+                () -> validator.validate(overLimit, defaultDocType())
+        );
+        assertEquals(413, ex.getStatus().value());
+    }
 }
