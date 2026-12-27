@@ -157,7 +157,7 @@ export default function AnomalyList({ id, onChanged }) {
       </div>
       <Evidence row={row} />
       {transitions[row.status] && <button type="button" disabled={busy}
-        className="btn btn-outline-primary btn-sm" onClick={() => { setError(''); setSelected(row); }}>Review</button>}
+        aria-label={`Review finding ${row.id}: ${row.field}`} className="btn btn-outline-primary btn-sm" onClick={() => { setError(''); setSelected(row); }}>Review</button>}
     </article>)}
     {selected && <ReviewModal row={selected} busy={busy} error={error} onSubmit={submit}
       onClose={() => { setSelected(null); setError(''); }} />}

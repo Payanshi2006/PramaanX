@@ -39,6 +39,10 @@ public class ReportContent {
   lines.add("Findings support human review; advisory findings are not final decisions.");
   var findings=anomalies.list(applicationId,null);
   lines.add("Saved findings: "+findings.size());
+  for(var severity:com.aicte.smartverify.anomaly.entity.AnomalySeverity.values())
+   lines.add("Severity "+severity+": "+findings.stream().filter(item -> item.severity()==severity).count());
+  for(var status:com.aicte.smartverify.anomaly.entity.AnomalyStatus.values())
+   lines.add("Review status "+status+": "+findings.stream().filter(item -> item.status()==status).count());
   if(findings.isEmpty()) lines.add("No saved findings. This does not establish that all checks were run.");
   for(var item:findings) {
    lines.add("Finding #"+item.id()+" | "+item.severity()+" | "+item.status()+" | "+(item.advisory()?"AI advisory":"Rule finding"));

@@ -1,3 +1,4 @@
+import { focusFirstError } from '../../utils/formFocus.js';
 import { validateInstitution } from '../../utils/workspaceValidation.js';
 import { useState } from 'react';
 import { getResourceError } from '../../api/resourceData.js';
@@ -24,6 +25,7 @@ export default function InstitutionForm({ institution, onSave }) {
 
   async function submit(event) {
     event.preventDefault();
+    const form = event.currentTarget;
     if (pending || !onSave) return;
     setMessage('');
     const nextErrors = validateInstitution(values);
@@ -38,6 +40,7 @@ export default function InstitutionForm({ institution, onSave }) {
       const failure = getResourceError(error, fields.map(([name]) => name));
       setMessage(failure.message);
       setErrors(failure.fields);
+      requestAnimationFrame(() => focusFirstError(form, failure.fields));
     }
     finally { setPending(false); }
   }

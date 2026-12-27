@@ -23,7 +23,7 @@ export function unwrapList(response) {
 export function getResourceError(error, allowedFields = []) {
   const status = error.response?.status;
   const fields = {};
-  if (status === 400 && error.response.data?.data) {
+  if ([400, 422].includes(status) && error.response.data?.data) {
     for (const key of allowedFields) {
       if (typeof error.response.data.data[key] === 'string') fields[key] = error.response.data.data[key];
     }
@@ -32,8 +32,9 @@ export function getResourceError(error, allowedFields = []) {
   if (status === 401) message = 'Your session has expired. Please sign in again.';
   else if (status === 403) message = 'You do not have permission to access this record.';
   else if (status === 404) message = 'The requested resource is not available.';
+  else if (status === 429) message = 'Too many requests. Please wait a moment before trying again.';
   else if (status >= 500) message = 'The server is unavailable. Please try again shortly.';
-  else if ([400, 409].includes(status) && typeof error.response.data?.message === 'string') message = error.response.data.message;
+  else if ([400, 409, 422].includes(status) && typeof error.response.data?.message === 'string') message = error.response.data.message;
   else if (!error.response && error.request) message = 'Cannot reach the server. Check your connection and try again.';
   return { message, fields };
 }

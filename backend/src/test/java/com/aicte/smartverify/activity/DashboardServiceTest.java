@@ -37,6 +37,22 @@ class DashboardServiceTest {
         assertThat(result.applicationStatusCounts()).containsEntry("DRAFT", 1L).containsEntry("APPROVED", 0L);
         assertThat(result.documentStatusCounts()).containsEntry("EXTRACTED", 0L);
     }
+    @Test void reviewerTotalsMatchRepositoryRecordsAcrossAllStatuses() {
+        var user = User.builder().id(8L).build();
+        when(access.currentUser(auth)).thenReturn(user);
+        when(access.isReviewer(user)).thenReturn(true);
+        var apps = java.util.Arrays.stream(ApplicationStatus.values()).map(status -> Application.builder().id((long)status.ordinal()+1).status(status).build()).toList();
+        when(access.visibleApplications(user)).thenReturn(apps);
+        var ids = apps.stream().map(Application::getId).toList();
+        var records = java.util.Arrays.stream(DocumentStatus.values()).map(status -> Document.builder().uploadedBy(99L).status(status).build()).toList();
+        when(docs.findByApplicationIdIn(ids)).thenReturn(records);
+        var result = new DashboardService(access, docs, notifications).summary(auth);
+        assertThat(result.applications()).isEqualTo(apps.size());
+        assertThat(result.documents()).isEqualTo(records.size());
+        assertThat(result.applicationStatusCounts().values().stream().mapToLong(Long::longValue).sum()).isEqualTo(apps.size());
+        assertThat(result.documentStatusCounts().values().stream().mapToLong(Long::longValue).sum()).isEqualTo(records.size());
+        result.applicationStatusCounts().values().forEach(count -> assertThat(count).isEqualTo(1));
+    }
     @Test void emptyWorkspaceReturnsRealZerosWithoutQueryingDocuments() {
         var user = User.builder().id(1L).build();
         when(access.currentUser(auth)).thenReturn(user);

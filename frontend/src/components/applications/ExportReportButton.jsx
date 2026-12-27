@@ -20,5 +20,5 @@ export default function ExportReportButton({ applicationId }) {
       if (!controller.signal.aborted) setError(failure.response?.status === 403 ? 'Reviewer access is required to export this report.' : 'Report export failed. Please try again.');
     } finally { if (!controller.signal.aborted) setBusy(false); request.current = null; }
   }
-  return <div className="mb-3"><button type="button" className="btn btn-outline-primary" disabled={busy} onClick={download}>{busy ? 'Preparing PDF…' : 'Export PDF report'}</button>{error && <p role="alert" className="text-danger mt-2">{error}</p>}</div>;
+  return <div className="mb-3"><button type="button" className="btn btn-outline-primary" disabled={busy} aria-busy={busy} aria-label={busy ? `Preparing PDF for application ${applicationId}` : `Export PDF report for application ${applicationId}`} onClick={download}>{busy ? 'Preparing PDF…' : 'Export PDF report'}</button>{error && <p role="alert" className="text-danger mt-2">{error}</p>}</div>;
 }

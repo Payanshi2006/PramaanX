@@ -25,7 +25,11 @@ public class ReportPdf {
      String text=safe.toString().replaceAll("[\\r\\n\\t]"," ");
      var rows=new ArrayList<String>(); StringBuilder row=new StringBuilder();
      for(char ch:text.toCharArray()) {
-      if(font.getStringWidth(row.toString()+ch)/1000*11>495) { rows.add(row.toString());row.setLength(0); }
+      if(font.getStringWidth(row.toString()+ch)/1000*11>495) {
+       int space=row.lastIndexOf(" ");
+       if(space>0) { rows.add(row.substring(0,space));String rest=row.substring(space+1);row.setLength(0);row.append(rest); }
+       else { rows.add(row.toString());row.setLength(0); }
+      }
       row.append(ch);
      }
      rows.add(row.toString());
