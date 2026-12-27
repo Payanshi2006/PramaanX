@@ -28,13 +28,20 @@ public class FieldParserService {
             Pattern.compile("(?im)^\\s*(?:located\\s+at|situated\\s+at)\\s+(.{10,200}?)(?:\\.?\\s*)$")
     );
 
+    private static final String DATE_TOKEN =
+            "(?:[0-9]{1,4}\\s*[/\\-.]\\s*[0-9]{1,2}\\s*[/\\-.]\\s*[0-9]{2,4}"
+                    + "|[0-9]{1,2}\\s*[/\\-.]\\s*[A-Za-z]{3,9}\\s*[/\\-.]\\s*[0-9]{2,4}"
+                    + "|[0-9]{1,2}(?:st|nd|rd|th)?\\s+[A-Za-z]{3,9},?\\s+[0-9]{4}"
+                    + "|[A-Za-z]{3,9}\\s+[0-9]{1,2}(?:st|nd|rd|th)?,?\\s+[0-9]{4})";
+
     private static final List<Pattern> ISSUE_DATE_PATTERNS = List.of(
-            Pattern.compile("(?im)(?:date\\s+of\\s+issue|issue\\s+date|issued\\s+on|dated)\\s*[:\\-]?\\s*([0-9]{1,4}[/\\-.][0-9]{1,2}[/\\-.][0-9]{1,4}|[0-9]{1,2}\\s+[A-Za-z]{3,9},?\\s+[0-9]{4}|[A-Za-z]{3,9}\\s+[0-9]{1,2},?\\s+[0-9]{4})"),
-            Pattern.compile("(?im)^\\s*date\\s*[:\\-]\\s*([0-9]{1,4}[/\\-.][0-9]{1,2}[/\\-.][0-9]{1,4}|[0-9]{1,2}\\s+[A-Za-z]{3,9},?\\s+[0-9]{4}|[A-Za-z]{3,9}\\s+[0-9]{1,2},?\\s+[0-9]{4})")
+            Pattern.compile("(?im)(?:date\\s+of\\s+issue|issue\\s+date|issued\\s+on|effective\\s+from|valid\\s+from|d\\.o\\.i\\.?|dated|dt\\.?)\\s*[:\\-;]?\\s*(" + DATE_TOKEN + ")"),
+            Pattern.compile("(?im)^\\s*date\\s*[:\\-;]\\s*(" + DATE_TOKEN + ")")
     );
 
     private static final List<Pattern> EXPIRY_DATE_PATTERNS = List.of(
-            Pattern.compile("(?im)(?:valid\\s+(?:upto|up\\s+to|till|until)|expiry\\s+date|date\\s+of\\s+expiry|expires\\s+on|expiration\\s+date)\\s*[:\\-]?\\s*([0-9]{1,4}[/\\-.][0-9]{1,2}[/\\-.][0-9]{1,4}|[0-9]{1,2}\\s+[A-Za-z]{3,9},?\\s+[0-9]{4}|[A-Za-z]{3,9}\\s+[0-9]{1,2},?\\s+[0-9]{4})")
+            Pattern.compile("(?im)(?:valid\\s+(?:upto|up\\s+to|till|until|through)|expiry\\s+date|date\\s+of\\s+expiry|expires\\s+on|effective\\s+(?:till|until)|expiration\\s+date)\\s*[:\\-;]?\\s*(" + DATE_TOKEN + ")"),
+            Pattern.compile("(?im)valid\\s+from\\s+" + DATE_TOKEN + "\\s+(?:to|till|until|\\-)\\s*(" + DATE_TOKEN + ")")
     );
 
     private static final int MAX_INSTITUTION_LENGTH = 180;
