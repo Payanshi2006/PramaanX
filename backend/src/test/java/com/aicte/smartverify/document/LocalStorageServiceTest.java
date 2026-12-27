@@ -64,4 +64,14 @@ class LocalStorageServiceTest {
         assertEquals("evil.pdf", generator.sanitizeOriginalFilename("../../dir\\evil.pdf"));
         assertEquals("document", generator.sanitizeOriginalFilename("   "));
     }
+
+    @Test
+    void rejectsAbsoluteBlankAndNestedTraversalStorageKeys() {
+        LocalStorageService storage = new LocalStorageService(tempDir.toString());
+
+        assertThrows(IllegalArgumentException.class, () -> storage.resolveSafePath("   "));
+        assertThrows(IllegalArgumentException.class, () -> storage.resolveSafePath(null));
+        assertThrows(IllegalArgumentException.class, () -> storage.resolveSafePath("2026/../../outside.pdf"));
+        assertThrows(IllegalArgumentException.class, () -> storage.resolveSafePath(tempDir.getParent().resolve("escape.pdf").toString()));
+    }
 }
