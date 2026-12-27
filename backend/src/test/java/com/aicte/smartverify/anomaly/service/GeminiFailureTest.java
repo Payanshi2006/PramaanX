@@ -43,4 +43,29 @@ class GeminiFailureTest {
         assertFailure("test", "AI_UNAVAILABLE");
         verify(client).generate(any(), anyString());
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"null", "[]", "{}", "{\"candidates\":[]}", "{\"candidates\":[null]}"})
+    void rejectsInvalidProviderEnvelope(String envelope) throws Exception {
+        when(client.generate(any(), anyString())).thenReturn(envelope);
+        assertFailure("test", "INVALID_RESPONSE");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "[]", "{", "null", "{\"version\":1,\"findings\":[]}",
+            "{\"version\":\"1\",\"findings\":null}", "{\"version\":\"1\",\"findings\":[null]}",
+            "{\"version\":\"1\",\"findings\":[F,F]}", "{\"version\":\"1\",\"findings\":[F]} trailing"})
+    void rejectsBrokenPayloadInsideSuccessfulEnvelope(String template) throws Exception {
+        String finding = """
+                {"field":"registration_id","reason":"MISMATCH","severity":"HIGH"}
+                """;
+        String payload = template.replace("[F,F]", "[" + finding + "," + finding + "]")
+                .replace("[F]", "[" + finding + "]");
+        var parts = List.of(Map.of("text", payload));
+        var candidate = Map.of("finishReason", "STOP", "content", Map.of("parts", parts));
+        when(client.generate(any(), anyString())).thenReturn(
+                GeminiPrompt.JSON.writeValueAsString(Map.of("candidates", List.of(candidate))));
+        assertFailure("test", "INVALID_RESPONSE");
+        verify(client).generate(any(), anyString());
+    }
 }
