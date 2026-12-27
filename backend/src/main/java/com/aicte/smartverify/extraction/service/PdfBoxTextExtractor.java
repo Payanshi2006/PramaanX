@@ -24,6 +24,7 @@ public class PdfBoxTextExtractor {
                 throw new ExtractionException("PDF has more than " + MAX_PAGES + " pages");
             }
             PDFTextStripper stripper = new PDFTextStripper();
+            stripper.setSortByPosition(true);
             List<String> pages = new ArrayList<>(pageCount);
             for (int page = 1; page <= pageCount; page++) {
                 stripper.setStartPage(page);
@@ -36,5 +37,27 @@ public class PdfBoxTextExtractor {
         } catch (IOException ex) {
             throw new ExtractionException("PDF could not be read", ex);
         }
+    }
+
+    /** Formats extracted pages into a single string with page headers for multi-page PDFs. */
+    public String formatPages(List<String> pages) {
+        if (pages == null || pages.isEmpty()) {
+            return "";
+        }
+        if (pages.size() == 1) {
+            return pages.get(0) == null ? "" : pages.get(0).strip();
+        }
+        StringBuilder builder = new StringBuilder();
+        for (int i = 0; i < pages.size(); i++) {
+            String text = pages.get(i) == null ? "" : pages.get(i).strip();
+            if (text.isEmpty()) {
+                continue;
+            }
+            if (!builder.isEmpty()) {
+                builder.append("\n\n");
+            }
+            builder.append("--- Page ").append(i + 1).append(" ---\n").append(text);
+        }
+        return builder.toString();
     }
 }

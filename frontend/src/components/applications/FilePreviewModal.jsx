@@ -86,12 +86,11 @@ export default function FilePreviewModal({ isOpen, document, file, onClose }) {
 
   return (
     <div
-      className="modal d-block"
+      className="modal d-block document-preview-backdrop"
       tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-labelledby="file-preview-modal-title"
-      style={{ backgroundColor: 'rgba(15, 23, 42, 0.55)' }}
       onClick={(event) => {
         if (event.target === event.currentTarget) {
           onClose?.();
@@ -99,7 +98,7 @@ export default function FilePreviewModal({ isOpen, document, file, onClose }) {
       }}
     >
       <div className="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-        <div className="modal-content">
+        <div className="modal-content document-preview-content">
           <div className="modal-header">
             <h2 id="file-preview-modal-title" className="modal-title h5 text-truncate">
               {title}
@@ -112,7 +111,7 @@ export default function FilePreviewModal({ isOpen, document, file, onClose }) {
             />
           </div>
 
-          <div className="modal-body" style={{ minHeight: '60vh' }}>
+          <div className="modal-body document-preview-body">
             {loading && (
               <div className="text-center py-5" role="status">
                 Loading preview...
@@ -129,18 +128,16 @@ export default function FilePreviewModal({ isOpen, document, file, onClose }) {
               <iframe
                 title={`Preview of ${title}`}
                 src={objectUrl}
-                className="w-100 border rounded"
-                style={{ height: '65vh' }}
+                className="document-preview-frame"
               />
             )}
 
             {!loading && !error && objectUrl && isImage && (
-              <div className="text-center">
+              <div className="document-preview-image-wrap">
                 <img
                   src={objectUrl}
                   alt={title}
-                  className="img-fluid rounded border"
-                  style={{ maxHeight: '65vh', objectFit: 'contain' }}
+                  className="img-fluid rounded border document-preview-image"
                 />
               </div>
             )}

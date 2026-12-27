@@ -30,6 +30,12 @@ public class ExtractionController {
         return ResponseEntity.ok(ApiResponse.success(extractionService.extract(id, authentication)));
     }
 
+    @PostMapping("/{id}/re-extract")
+    public ResponseEntity<ApiResponse<ExtractedDataResponse>> reExtract(
+            @PathVariable("id") Long id, Authentication authentication) {
+        return ResponseEntity.ok(ApiResponse.success(extractionService.reExtract(id, authentication)));
+    }
+
     @PutMapping("/{id}/extracted-data")
     public ResponseEntity<ApiResponse<ExtractedDataResponse>> updateExtractedData(
             @PathVariable("id") Long id,

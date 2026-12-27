@@ -7,6 +7,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
+import java.time.temporal.ChronoField;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -21,29 +22,50 @@ public class DateParserUtil {
 
     private static final Pattern ORDINAL_SUFFIX = Pattern.compile("\\b(\\d{1,2})(?:st|nd|rd|th)\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern EMBEDDED_DATE = Pattern.compile(
-            "([0-9]{1,4}[/\\-.][0-9]{1,2}[/\\-.][0-9]{1,4}|[0-9]{1,2}\\s+[A-Za-z]{3,9},?\\s+[0-9]{4}|[A-Za-z]{3,9}\\s+[0-9]{1,2},?\\s+[0-9]{4})"
+            "([0-9]{1,4}\\s*[/\\-.]\\s*[0-9]{1,2}\\s*[/\\-.]\\s*[0-9]{2,4}"
+                    + "|[0-9]{1,2}\\s*[/\\-.]\\s*[A-Za-z]{3,9}\\s*[/\\-.]\\s*[0-9]{2,4}"
+                    + "|[0-9]{1,2}\\s+[A-Za-z]{3,9},?\\s+[0-9]{4}"
+                    + "|[A-Za-z]{3,9}\\s+[0-9]{1,2},?\\s+[0-9]{4})"
     );
 
     private static final List<DateTimeFormatter> FORMATTERS = List.of(
             strict("uuuu-MM-dd"),
+            strict("uuuu-M-d"),
+            strict("uuuu/MM/dd"),
+            strict("uuuu/M/d"),
+            strict("uuuu.MM.dd"),
             strict("dd/MM/uuuu"),
             strict("d/M/uuuu"),
             strict("dd-MM-uuuu"),
             strict("d-M-uuuu"),
             strict("dd.MM.uuuu"),
             strict("d.M.uuuu"),
-            strict("uuuu/MM/dd"),
             strict("dd MMM uuuu"),
             strict("d MMM uuuu"),
+            strict("dd MMM, uuuu"),
+            strict("d MMM, uuuu"),
             strict("dd MMMM uuuu"),
             strict("d MMMM uuuu"),
+            strict("dd MMMM, uuuu"),
+            strict("d MMMM, uuuu"),
             strict("MMM d, uuuu"),
             strict("MMM dd, uuuu"),
             strict("MMMM d, uuuu"),
             strict("MMMM dd, uuuu"),
             strict("dd-MMM-uuuu"),
             strict("d-MMM-uuuu"),
-            strict("dd/MMM/uuuu")
+            strict("dd/MMM/uuuu"),
+            strict("d/MMM/uuuu"),
+            strict("dd.MMM.uuuu"),
+            strict("d.MMM.uuuu"),
+            strictTwoDigitYear("dd/MM/", "/"),
+            strictTwoDigitYear("d/M/", "/"),
+            strictTwoDigitYear("dd-MM-", "-"),
+            strictTwoDigitYear("d-M-", "-"),
+            strictTwoDigitYear("dd.MM.", "."),
+            strictTwoDigitYear("d.M.", "."),
+            strictTwoDigitYear("dd-MMM-", "-"),
+            strictTwoDigitYear("d-MMM-", "-")
     );
 
     private static final int MIN_VALID_YEAR = 1950;
@@ -93,7 +115,7 @@ public class DateParserUtil {
         String cleaned = ORDINAL_SUFFIX.matcher(raw.trim()).replaceAll("$1");
         return cleaned
                 .replaceAll("\\s+", " ")
-                .replaceAll("\\s*([/\\-])\\s*", "$1")
+                .replaceAll("\\s*([/\\-.])\\s*", "$1")
                 .replaceAll("[,;.]+$", "")
                 .trim();
     }
@@ -102,6 +124,15 @@ public class DateParserUtil {
         return new DateTimeFormatterBuilder()
                 .parseCaseInsensitive()
                 .appendPattern(pattern)
+                .toFormatter(Locale.ENGLISH)
+                .withResolverStyle(ResolverStyle.STRICT);
+    }
+
+    private static DateTimeFormatter strictTwoDigitYear(String prefixPattern, String ignoredSeparator) {
+        return new DateTimeFormatterBuilder()
+                .parseCaseInsensitive()
+                .appendPattern(prefixPattern)
+                .appendValueReduced(ChronoField.YEAR, 2, 2, 1950)
                 .toFormatter(Locale.ENGLISH)
                 .withResolverStyle(ResolverStyle.STRICT);
     }

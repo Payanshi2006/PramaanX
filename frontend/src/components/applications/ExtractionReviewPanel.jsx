@@ -28,7 +28,8 @@ export default function ExtractionReviewPanel({ applicationId }) {
     if (pending || !document) return;
     setPending(true); setMessage('');
     controller.current = new AbortController();
-    try { await api.extract(document.id, { signal: controller.current.signal }); heading.current?.focus(); reviews.retry(); announceActivityChange(); }
+    const request = row?.extraction ? api.reExtract : api.extract;
+    try { await request(document.id, { signal: controller.current.signal }); heading.current?.focus(); reviews.retry(); announceActivityChange(); }
     catch (error) { if (!controller.current.signal.aborted) setMessage(getResourceError(error).message); }
     finally { setPending(false); }
   }
@@ -48,7 +49,26 @@ export default function ExtractionReviewPanel({ applicationId }) {
                 {!row.currentVersion && <div className="alert alert-warning" role="alert">This extraction belongs to an older or unknown document version. Re-extract the current file before relying on it.</div>}
                 <p className="small text-secondary">{row.extraction.extractionMethod} / {row.extraction.extractionStatus} / Pages: {row.extraction.pageCount ?? 'Not available'}</p>
                 {row.extraction.extractionStatus === 'FAILED' ? <p className="text-danger" role="alert">{row.extraction.errorMessage || 'Extraction failed. Try again with a clearer document.'}</p>
-                  : !row.extraction.readable && <p className="text-warning-emphasis" role="alert">The scan may be unreadable. Review the original file and try a clearer scan.</p>}
+                  : (!row.extraction.readable || row.extraction.lowConfidence) && (
+                    <div className="alert alert-warning unreadable-scan-banner d-flex flex-wrap justify-content-between align-items-center gap-3" role="alert">
+                      <div>
+                        <div className="fw-semibold mb-1">
+                          {!row.extraction.readable ? 'Unreadable scan detected' : 'Low OCR confidence'}
+                          {row.extraction.confidenceScore != null && (
+                            <span className="badge text-bg-warning ms-2">
+                              {Math.round(row.extraction.confidenceScore * 100)}% confidence
+                            </span>
+                          )}
+                        </div>
+                        <div className="small">
+                          {row.extraction.unreadableReason || 'The scan may be blurry, rotated, or partially unreadable. Compare against the original file or upload a clearer scan.'}
+                        </div>
+                      </div>
+                      <button type="button" className="btn btn-sm btn-outline-dark" disabled={pending} onClick={extract}>
+                        Re-extract now
+                      </button>
+                    </div>
+                  )}
                 <h3 className="h6">Extracted text</h3><pre className="extracted-text mb-0">{row.extraction.rawText || 'No text was extracted.'}</pre>
                 <ExtractedFieldEditForm documentId={document.id} extraction={row.extraction} onSaved={() => { reviews.retry(); announceActivityChange(); }} />
               </div>}
