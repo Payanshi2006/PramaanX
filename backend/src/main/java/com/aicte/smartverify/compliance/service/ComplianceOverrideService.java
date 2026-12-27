@@ -1,6 +1,8 @@
 package com.aicte.smartverify.compliance.service;
 
 import com.aicte.smartverify.activity.service.WorkspaceAccess;
+import com.aicte.smartverify.audit.entity.AuditAction;
+import com.aicte.smartverify.audit.service.AuditService;
 import com.aicte.smartverify.auth.entity.User;
 import com.aicte.smartverify.common.exception.ResourceNotFoundException;
 import com.aicte.smartverify.compliance.dto.ComplianceReportResponse;
@@ -23,6 +25,7 @@ public class ComplianceOverrideService {
 
     private final ComplianceResultRepository resultRepository;
     private final WorkspaceAccess access;
+    private final AuditService auditService;
 
     @Transactional
     public ComplianceReportResponse.Item override(Long applicationId, Long resultId,
@@ -53,9 +56,20 @@ public class ComplianceOverrideService {
                     "Only MANUAL_REVIEW_REQUIRED or previously overridden items can be overridden");
         }
 
+        ComplianceStatus previousStatus = result.getStatus();
+        String ruleCode = result.getRule() != null ? result.getRule().getRuleCode() : ("result #" + resultId);
         result.applyOverride(request.status(), comment, reviewer.getId());
         ComplianceResult saved = resultRepository.save(result);
+        auditService.log(applicationId, AuditAction.COMPLIANCE_OVERRIDDEN,
+                buildAuditSummary(ruleCode, previousStatus, request.status(), comment), authentication);
         return ComplianceReportResponse.Item.from(saved);
+    }
+
+    private String buildAuditSummary(String ruleCode, ComplianceStatus previousStatus,
+                                     ComplianceStatus newStatus, String comment) {
+        String base = "Overrode rule " + ruleCode + " from " + previousStatus
+                + " to " + newStatus + " — " + comment;
+        return base.length() > 500 ? base.substring(0, 497) + "..." : base;
     }
 
     private String validateComment(String rawComment) {
