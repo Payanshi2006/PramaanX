@@ -2,6 +2,18 @@ import { useEffect, useState } from 'react';
 import reviewApi from '../../api/reviewApi.js';
 import { getResourceError } from '../../api/resourceData.js';
 
+const FIELD_LABELS = [
+  { key: 'institutionName', label: 'Institution name' },
+  { key: 'certificateNumber', label: 'Certificate number' },
+  { key: 'issueDate', label: 'Issue date' },
+  { key: 'expiryDate', label: 'Expiry date' },
+  { key: 'address', label: 'Address' },
+];
+
+function formatDisplayValue(value) {
+  return value && String(value).trim() ? String(value).trim() : '(empty)';
+}
+
 function toFormValues(extraction) {
   return {
     institutionName: extraction?.institutionName || '',
@@ -101,6 +113,13 @@ export default function ExtractedFieldEditForm({ documentId, extraction, onSaved
     extraction?.confidenceScore != null
       ? Math.round(extraction.confidenceScore * 100)
       : null;
+  const baseline = toFormValues(extraction);
+  const pendingDiffs = FIELD_LABELS.filter(
+    ({ key }) => (form[key] || '').trim() !== (baseline[key] || '').trim()
+  );
+  const rawTextChanged =
+    Boolean(extraction?.originalRawText) &&
+    extraction.originalRawText !== extraction.rawText;
 
   return (
     <form noValidate onSubmit={handleSubmit} aria-busy={pending} className="mt-4 pt-3 border-top">
@@ -125,6 +144,53 @@ export default function ExtractedFieldEditForm({ documentId, extraction, onSaved
         <div className="alert alert-warning py-2" role="alert">
           <strong>Readability warning:</strong> {extraction.unreadableReason}
         </div>
+      )}
+
+      {extraction?.manuallyEdited && (extraction?.editedBy || extraction?.editedAt) && (
+        <p className="small text-secondary mb-3">
+          Last edited by <strong>{extraction.editedBy || 'reviewer'}</strong>
+          {extraction.editedAt
+            ? ` on ${new Date(extraction.editedAt).toLocaleString()}`
+            : ''}.
+        </p>
+      )}
+
+      {pendingDiffs.length > 0 && (
+        <div className="alert alert-info py-2 extracted-diff-summary" role="status">
+          <div className="fw-semibold small mb-1">Original vs edited values (unsaved)</div>
+          <ul className="list-unstyled small mb-0">
+            {pendingDiffs.map(({ key, label }) => (
+              <li key={key}>
+                <strong>{label}:</strong>{' '}
+                <span className="text-decoration-line-through text-secondary">
+                  {formatDisplayValue(baseline[key])}
+                </span>{' '}
+                <span aria-hidden="true">-&gt;</span>{' '}
+                <span className="fw-semibold text-primary-emphasis">
+                  {formatDisplayValue(form[key])}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {rawTextChanged && (
+        <details className="mb-3 small">
+          <summary className="text-secondary fw-semibold">
+            Compare original OCR text vs edited text
+          </summary>
+          <div className="row g-2 mt-1">
+            <div className="col-md-6">
+              <div className="text-secondary mb-1">Original OCR text</div>
+              <pre className="extracted-text mb-0">{extraction.originalRawText}</pre>
+            </div>
+            <div className="col-md-6">
+              <div className="text-secondary mb-1">Current edited text</div>
+              <pre className="extracted-text mb-0">{extraction.rawText || '(empty)'}</pre>
+            </div>
+          </div>
+        </details>
       )}
 
       {success && (
