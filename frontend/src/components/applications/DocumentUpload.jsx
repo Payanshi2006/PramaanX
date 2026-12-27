@@ -24,10 +24,21 @@ export default function DocumentUpload({
   const [progress, setProgress] = useState(null);
   const [pending, setPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [toastMessage, setToastMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [duplicateWarning, setDuplicateWarning] = useState('');
 
   useEffect(() => () => controllerRef.current?.abort(), []);
+  useEffect(() => {
+    if (!toastMessage) return undefined;
+    const timer = window.setTimeout(() => setToastMessage(''), 6000);
+    return () => window.clearTimeout(timer);
+  }, [toastMessage]);
+
+  function reportUploadError(nextMessage) {
+    setErrorMessage(nextMessage);
+    setToastMessage(nextMessage);
+  }
 
   function findDuplicateFilename(candidate) {
     if (!candidate?.name || !Array.isArray(existingDocuments)) return null;
@@ -43,6 +54,7 @@ export default function DocumentUpload({
     setFile(candidate || null);
     setErrors((current) => ({ ...current, file: undefined }));
     setErrorMessage('');
+    setToastMessage('');
     setSuccessMessage('');
     const duplicate = findDuplicateFilename(candidate);
     setDuplicateWarning(
@@ -67,6 +79,7 @@ export default function DocumentUpload({
     const validationErrors = validateUpload(file, selectedCode, documentTypes);
     setErrors(validationErrors);
     setErrorMessage('');
+    setToastMessage('');
     setSuccessMessage('');
     if (Object.keys(validationErrors).length > 0) return;
 
@@ -95,13 +108,15 @@ export default function DocumentUpload({
       const failure = getResourceError(error, ['file', 'documentTypeCode']);
       const status = error.response?.status;
       if (status === 413) {
-        setErrorMessage('The selected file exceeds the server upload limit.');
+        reportUploadError('The selected file exceeds the server upload limit.');
+      } else if (status === 415) {
+        reportUploadError(failure.message || 'Unsupported or unsafe file type. Only valid PDF, JPG, and PNG files are allowed.');
       } else if (status === 409) {
-        setErrorMessage(
+        reportUploadError(
           failure.message || 'A document with the same filename already exists. Rename the file or upload a new version.'
         );
       } else {
-        setErrorMessage(failure.message);
+        reportUploadError(failure.message);
       }
       setErrors(failure.fields || {});
     } finally {
@@ -276,6 +291,27 @@ export default function DocumentUpload({
           </button>
         )}
       </div>
+      {toastMessage && (
+        <div
+          className="toast show upload-error-toast text-bg-danger border-0"
+          role="alert"
+          aria-live="assertive"
+          aria-atomic="true"
+        >
+          <div className="d-flex align-items-start gap-2 p-3">
+            <div className="toast-body p-0 flex-grow-1">
+              <strong className="d-block mb-1">Upload failed</strong>
+              <span>{toastMessage}</span>
+            </div>
+            <button
+              type="button"
+              className="btn-close btn-close-white flex-shrink-0"
+              aria-label="Dismiss upload error"
+              onClick={() => setToastMessage('')}
+            />
+          </div>
+        </div>
+      )}
     </form>
   );
 }
