@@ -126,7 +126,32 @@ public class VerificationService {
     }
 
     private void handleQrPayload(VerificationRecord record, String payload, Long checkedBy) {
-        String lower = payload.toLowerCase();
+        if (payload == null || payload.isBlank()) {
+            record.recordOutcome(VerificationStatus.MANUAL_REVIEW_REQUIRED,
+                    "Invalid QR content warning: QR payload is empty — manual review required", checkedBy);
+            return;
+        }
+        String trimmed = payload.trim();
+        if (containsControlCharacters(trimmed)) {
+            record.recordOutcome(VerificationStatus.MANUAL_REVIEW_REQUIRED,
+                    "Invalid QR content warning: payload contains unexpected control characters — manual review required",
+                    checkedBy);
+            return;
+        }
+        String lower = trimmed.toLowerCase();
+        if (lower.startsWith("javascript:") || lower.startsWith("data:")
+                || lower.startsWith("file:") || lower.startsWith("vbscript:")) {
+            record.recordOutcome(VerificationStatus.MANUAL_REVIEW_REQUIRED,
+                    "Invalid QR content warning: unsafe URI scheme blocked (not opened) — manual review required",
+                    checkedBy);
+            return;
+        }
+        if (trimmed.length() > 2048) {
+            record.recordOutcome(VerificationStatus.MANUAL_REVIEW_REQUIRED,
+                    "Invalid QR content warning: payload exceeds maximum supported length (2048 chars) — manual review required",
+                    checkedBy);
+            return;
+        }
         boolean isUrl = lower.startsWith("http://") || lower.startsWith("https://")
                 || lower.startsWith("www.") || lower.contains("://");
         if (!isUrl) {
@@ -134,7 +159,7 @@ public class VerificationService {
                     "QR decoded plain text payload — manual review required", checkedBy);
             return;
         }
-        UrlCheckResult check = urlAllowlistChecker.check(payload);
+        UrlCheckResult check = urlAllowlistChecker.check(trimmed);
         if (!check.isAllowed()) {
             record.recordOutcome(VerificationStatus.MANUAL_REVIEW_REQUIRED,
                     "QR URL blocked (not opened): " + check.getReason(), checkedBy);
@@ -144,6 +169,16 @@ public class VerificationService {
         record.recordOutcome(VerificationStatus.VERIFICATION_PENDING,
                 "QR URL matched active source '" + check.getMatchedSource().getName()
                         + "' — ready for source confirmation", checkedBy);
+    }
+
+    private boolean containsControlCharacters(String value) {
+        for (int i = 0; i < value.length(); i++) {
+            char ch = value.charAt(i);
+            if ((ch < 0x20 && ch != '\t' && ch != '\n' && ch != '\r') || ch == 0x7F) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private byte[] decodeBase64(String encoded) {
