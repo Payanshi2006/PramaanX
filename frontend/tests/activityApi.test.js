@@ -39,7 +39,8 @@ test('audit and notifications request bounded pages with cancellation and mark-r
       assert.ok(['/audit/7', '/notifications'].includes(url));
       assert.deepEqual(config.params, { page: 2, size: 20 });
       assert.equal(config.signal, controller.signal);
-      return wrap({ content: [] });
+      const page = { content: [], page: 2, size: 20, totalElements: 0, hasNext: false };
+      return wrap(url === '/notifications' ? { notifications: page, unreadCount: 0 } : page);
     },
     post: async (url, data) => { assert.equal(url, '/notifications/read'); assert.deepEqual(data, { ids: [4] }); return wrap({ unreadCount: 0 }); },
   });
