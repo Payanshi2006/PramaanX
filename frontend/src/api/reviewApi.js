@@ -8,10 +8,18 @@ export function createReviewApi(api = client) {
     async reExtract(documentId, { signal } = {}) { return unwrapResource(await api.post(`/documents/${recordId(documentId)}/re-extract`, undefined, { signal, timeout: 120000 })); },
     async updateExtractedData(documentId, payload, { signal } = {}) { return unwrapResource(await api.put(`/documents/${recordId(documentId)}/extracted-data`, payload, { signal })); },
     async download(documentId, { signal } = {}) { return (await api.get(`/documents/${recordId(documentId)}/download`, { responseType: 'blob', signal })).data; },
-    async compliance(applicationId, { signal } = {}) {
-      const report = unwrapResource(await api.get(`/compliance/${recordId(applicationId)}`, { signal }));
+    async compliance(applicationId, { signal, status } = {}) {
+      const query = status ? `?status=${encodeURIComponent(status)}` : '';
+      const report = unwrapResource(await api.get(`/compliance/${recordId(applicationId)}${query}`, { signal }));
       if (!Array.isArray(report.items)) throw new Error('The server returned an unexpected list. Please try again.');
       return report.items;
+    },
+    async overrideCompliance(applicationId, resultId, payload, { signal } = {}) {
+      return unwrapResource(await api.post(
+        `/compliance/${recordId(applicationId)}/results/${recordId(resultId)}/override`,
+        payload,
+        { signal },
+      ));
     },
     async summary(applicationId, { signal } = {}) { return unwrapResource(await api.get(`/compliance/${recordId(applicationId)}/summary`, { signal })); },
     async runCompliance(applicationId) { return unwrapResource(await api.post(`/compliance/${recordId(applicationId)}/run`, undefined, { timeout: 120000 })); },
