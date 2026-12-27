@@ -15,6 +15,14 @@ Base path: `/api/verification`. Every response uses `ApiResponse`.
 | `GET` | `/api/verification/{documentId}/history` | `200` | Full verification history for one document (newest first) |
 | `GET` | `/api/verification/{documentId}/latest` | `200` | Latest verification attempt (`404` if none) |
 | `GET` | `/api/verification/applications/{applicationId}/summary` | `200` | Counts grouped by `VerificationStatus` |
+| `POST` | `/api/verification/{documentId}/stored` | `201` | Verify stored file (ownership checked) and log `VERIFICATION_RUN` to Audit |
+| `GET` | `/api/verification/manual-review-queue` | `200` | Queue of pending/manual items (ADMIN, OFFICER) |
+| `GET` | `/api/verification/sources` | `200` | List verification sources (`?active=true` optional; ADMIN, OFFICER) |
+| `POST` | `/api/verification/sources` | `201` | Register an allowlisted verification source (ADMIN) |
+| `PUT` | `/api/verification/sources/{id}` | `200` | Update a verification source (ADMIN) |
+| `DELETE` | `/api/verification/sources/{id}` | `200` | Deactivate a verification source (ADMIN) |
+
+See [supported-qr-types.md](./supported-qr-types.md) for QR image/payload support and warning behavior.
 
 ## Safety Guarantees
 
