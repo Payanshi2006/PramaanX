@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import useAuth from '../../hooks/useAuth.js';
 import api from '../../api/reviewApi.js';
 import { getResourceError } from '../../api/resourceData.js';
-import { normalizeCompliance, reviewStatus } from '../../utils/reviewStatus.js';
+import { isExpiryWarning, normalizeCompliance, reviewStatus } from '../../utils/reviewStatus.js';
 import { announceActivityChange } from '../../utils/activityEvents.js';
 import useResource from '../../hooks/useResource.js';
 import StatePanel from '../StatePanel.jsx';
@@ -107,6 +107,7 @@ export default function CompliancePanel({ applicationId, onEvaluated }) {
           : <><div className="d-flex flex-wrap gap-3 small mb-3"><span>{result.data.filter((row) => row.status === 'COMPLIANT').length} compliant</span><span>{result.data.filter((row) => row.status === 'NON_COMPLIANT').length} non-compliant</span><span>{result.data.filter((row) => row.status === 'MANUAL_REVIEW_REQUIRED').length} manual review</span></div>
             <ul className="list-group">{result.data.map((row, index) => {
               const status = reviewStatus(row.status);
+              const expiryWarning = isExpiryWarning(row.reason);
               const canOverride = canReview && row.id != null && (row.status === 'MANUAL_REVIEW_REQUIRED' || row.overridden);
               const isEditing = editingId === row.id;
               return <li key={row.id ?? `${row.ruleCode}-${index}`} className="list-group-item p-3">
@@ -114,6 +115,7 @@ export default function CompliancePanel({ applicationId, onEvaluated }) {
                   <div className="d-flex flex-wrap align-items-center gap-2">
                     <strong>{row.ruleCode}</strong>
                     {row.overridden && <span className="badge text-bg-info">Overridden</span>}
+                    {expiryWarning && <span className="badge text-bg-warning">Expires soon</span>}
                   </div>
                   <div className="d-flex align-items-center gap-2">
                     <span className={`badge text-bg-${status.tone}`}>{status.label}</span>
@@ -125,7 +127,9 @@ export default function CompliancePanel({ applicationId, onEvaluated }) {
                   </div>
                 </div>
                 <p className="mt-2 mb-1">{row.description}</p>
-                <p className="text-secondary small mb-0">{row.reason || 'No explanation recorded.'}</p>
+                {expiryWarning
+                  ? <div role="status" className="alert alert-warning py-2 mt-1 mb-0 small">{row.reason}</div>
+                  : <p className="text-secondary small mb-0">{row.reason || 'No explanation recorded.'}</p>}
                 {row.overridden && row.overrideComment && (
                   <p className="small text-primary-emphasis mt-2 mb-0">
                     <strong>Reviewer override note:</strong> {row.overrideComment}
