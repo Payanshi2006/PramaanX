@@ -38,13 +38,14 @@ class GeminiAnalysisServiceTest {
         var output = service.analyze(7, fields);
         assertTrue(output.advisory());
         assertEquals(AiAnalysis.Status.SUCCEEDED, output.status());
-        assertEquals(VALID, output.resultJson());
+        var expected = GeminiPrompt.JSON.readTree(VALID);
+        assertEquals(expected, GeminiPrompt.JSON.readTree(output.resultJson()));
         verify(client).generate(eq(config), argThat(body ->
                 !body.contains("private") && !body.contains("secret") && body.contains("0012")));
         var saved = ArgumentCaptor.forClass(AiAnalysis.class);
         verify(repository).save(saved.capture());
         assertEquals(7L, saved.getValue().getDocumentVersionId());
-        assertEquals(VALID, saved.getValue().getResultJson());
+        assertEquals(expected, GeminiPrompt.JSON.readTree(saved.getValue().getResultJson()));
     }
 
     @Test
