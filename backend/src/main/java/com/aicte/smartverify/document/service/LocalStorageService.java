@@ -53,9 +53,12 @@ public class LocalStorageService {
         if (storageKey == null || storageKey.isBlank()) {
             throw new IllegalArgumentException("Storage key must not be blank");
         }
+        if (storageKey.indexOf('\0') >= 0 || storageKey.contains("\\") || storageKey.contains("..")) {
+            throw new IllegalArgumentException("Invalid storage key");
+        }
         Path candidate = basePath.resolve(storageKey).normalize();
         if (!candidate.startsWith(basePath) || candidate.equals(basePath)) {
-            throw new IllegalArgumentException("Invalid storage key escapes base directory: " + storageKey);
+            throw new IllegalArgumentException("Invalid storage key");
         }
         return candidate;
     }
