@@ -13,14 +13,14 @@ export function AuthProvider({ children }) {
   const [restoreAttempt, setRestoreAttempt] = useState(0);
   const generation = useRef(0);
 
-  const signOut = useCallback(() => {
+  const signOut = useCallback((reason = null) => {
     generation.current += 1;
     sessionStore.clear();
     setAccessToken(null);
-    setAuth(anonymous);
+    setAuth({ ...anonymous, sessionExpired: reason === 'expired' });
   }, []);
 
-  useEffect(() => subscribeToUnauthorized(signOut), [signOut]);
+  useEffect(() => subscribeToUnauthorized(() => signOut('expired')), [signOut]);
 
   useEffect(() => {
     const attempt = ++generation.current;
@@ -41,12 +41,12 @@ export function AuthProvider({ children }) {
       try {
         const user = requireUser(await authApi.getCurrentUser({ signal: controller.signal }));
         if (active && attempt === generation.current) {
-          if (saved.expiresAt <= Date.now()) signOut();
+          if (saved.expiresAt <= Date.now()) signOut('expired');
           else setAuth({ user, status: 'authenticated', expiresAt: saved.expiresAt });
         }
       } catch (error) {
         if (!active || attempt !== generation.current) return;
-        if ([401, 403].includes(error.response?.status)) signOut();
+        if ([401, 403].includes(error.response?.status)) signOut('expired');
         else setAuth({ ...anonymous, status: 'unavailable' });
       }
     }
@@ -60,7 +60,7 @@ export function AuthProvider({ children }) {
     let timer;
     const checkExpiry = () => {
       const remaining = auth.expiresAt - Date.now();
-      if (remaining <= 0) signOut();
+      if (remaining <= 0) signOut('expired');
       else timer = setTimeout(checkExpiry, Math.min(remaining, MAX_TIMEOUT));
     };
     timer = setTimeout(checkExpiry, Math.max(0, Math.min(auth.expiresAt - Date.now(), MAX_TIMEOUT)));

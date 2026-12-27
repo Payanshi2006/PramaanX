@@ -44,6 +44,7 @@ export default function LoginPage() {
   return <>
     <p className="eyebrow">WELCOME BACK</p><h2 className="h2 fw-bold">Sign in to PramaanX</h2>
     <p className="text-secondary mb-4">Use your institution or assigned staff account.</p>
+    {location.state?.sessionExpired && <p className="alert alert-warning" role="status">Your session has expired. Sign in again to continue.</p>}
     {location.state?.registered && <div className="alert alert-success" role="status">Account created. Sign in to continue.</div>}
     {message && <div className="alert alert-danger" role="alert">{message}</div>}
     <form onSubmit={submit} noValidate aria-busy={pending}>
