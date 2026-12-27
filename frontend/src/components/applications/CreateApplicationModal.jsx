@@ -1,3 +1,4 @@
+import { focusFirstError } from '../../utils/formFocus.js';
 import { validateApplication } from '../../utils/workspaceValidation.js';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -39,18 +40,22 @@ export default function CreateApplicationModal({ onClose, onCreate }) {
     const last = focusable.at(-1);
     if (!first) {
       event.preventDefault();
+    const form = event.currentTarget;
       event.currentTarget.focus();
     } else if (event.shiftKey && document.activeElement === first) {
       event.preventDefault();
+    const form = event.currentTarget;
       last.focus();
     } else if (!event.shiftKey && document.activeElement === last) {
       event.preventDefault();
+    const form = event.currentTarget;
       first.focus();
     }
   }
 
   async function submit(event) {
     event.preventDefault();
+    const form = event.currentTarget;
     if (pending || !onCreate) return;
     setMessage('');
     const nextErrors = validateApplication(values, institutions.data || []);
@@ -65,6 +70,7 @@ export default function CreateApplicationModal({ onClose, onCreate }) {
       const failure = getResourceError(error, ['title', 'institutionId', 'academicYear', 'description']);
       setMessage(failure.message);
       setErrors(failure.fields);
+      requestAnimationFrame(() => focusFirstError(form, failure.fields));
     } finally { setPending(false); }
   }
 
