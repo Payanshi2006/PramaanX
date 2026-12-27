@@ -106,4 +106,23 @@ class VerificationServiceTest {
         assertThat(service.getLatest(10L).getId()).isEqualTo(5L);
         assertThatThrownBy(() -> service.getLatest(99L)).isInstanceOf(ResourceNotFoundException.class);
     }
+
+    @Test
+    void invalidQrContentEmitsWarningAndManualReview() {
+        stubSave();
+        VerificationRecordResponse js = service.verifyDocument(10L, VerificationRequest.builder()
+                .applicationId(100L).qrPayloadOverride("javascript:alert(1)").build());
+        assertThat(js.getStatus()).isEqualTo(VerificationStatus.MANUAL_REVIEW_REQUIRED);
+        assertThat(js.getResponseSummary()).startsWith("Invalid QR content warning:");
+
+        VerificationRecordResponse ctrl = service.verifyDocument(10L, VerificationRequest.builder()
+                .applicationId(100L).qrPayloadOverride("abc\u0000def").build());
+        assertThat(ctrl.getStatus()).isEqualTo(VerificationStatus.MANUAL_REVIEW_REQUIRED);
+        assertThat(ctrl.getResponseSummary()).startsWith("Invalid QR content warning:");
+
+        VerificationRecordResponse huge = service.verifyDocument(10L, VerificationRequest.builder()
+                .applicationId(100L).qrPayloadOverride("x".repeat(2050)).build());
+        assertThat(huge.getStatus()).isEqualTo(VerificationStatus.MANUAL_REVIEW_REQUIRED);
+        assertThat(huge.getResponseSummary()).startsWith("Invalid QR content warning:");
+    }
 }
