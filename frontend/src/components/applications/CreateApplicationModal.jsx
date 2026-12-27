@@ -40,15 +40,12 @@ export default function CreateApplicationModal({ onClose, onCreate }) {
     const last = focusable.at(-1);
     if (!first) {
       event.preventDefault();
-    const form = event.currentTarget;
       event.currentTarget.focus();
     } else if (event.shiftKey && document.activeElement === first) {
       event.preventDefault();
-    const form = event.currentTarget;
       last.focus();
     } else if (!event.shiftKey && document.activeElement === last) {
       event.preventDefault();
-    const form = event.currentTarget;
       first.focus();
     }
   }

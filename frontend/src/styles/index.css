@@ -122,6 +122,14 @@ h1 { font-size: clamp(1.65rem, 3vw, 2rem); font-weight: 700; letter-spacing: -.0
 .surface, .main-content, .main-content section { min-width: 0; }
 .main-content h1, .main-content h2, .main-content p, .main-content a { overflow-wrap: anywhere; }
 .table-responsive { max-width: 100%; }
+.application-table { table-layout: fixed; min-width: 1040px; }
+.application-table th:nth-child(1) { width: 260px; }
+.application-table th:nth-child(2) { width: 220px; }
+.application-table th:nth-child(3) { width: 130px; }
+.application-table th:nth-child(4) { width: 130px; }
+.application-table th:nth-child(5) { width: 180px; }
+.application-table th:nth-child(6) { width: 100px; }
+.application-table td { overflow-wrap: anywhere; }
 @media (max-width: 767px) {
   .application-filters > div { min-width: 0; }
   .topbar > div { min-width: 0; max-width: 100%; gap: 10px !important; }
