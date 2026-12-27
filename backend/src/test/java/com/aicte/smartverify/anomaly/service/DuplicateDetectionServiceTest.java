@@ -24,12 +24,17 @@ class DuplicateDetectionServiceTest {
         var versions = mock(VersionFingerprintRepository.class);
         var comparisons = mock(DocumentComparisonRepository.class);
         var anomalies = mock(AnomalyRepository.class);
-        var service = new DuplicateDetectionService(mock(FindingAudit.class), versions, comparisons, anomalies);
+        var audit = mock(FindingAudit.class);
+        var service = new DuplicateDetectionService(audit, versions, comparisons, anomalies);
         service.registerVersion(5, 1, 8, Files.writeString(dir.resolve("original"), "abc"), 3);
         service.registerVersion(5, application, 6, Files.writeString(dir.resolve("copy"), bytes), 3);
         var saved = ArgumentCaptor.forClass(VersionFingerprint.class);
         verify(versions, times(2)).save(saved.capture());
         var source = saved.getAllValues().getFirst();
+        assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+                java.util.HexFormat.of().formatHex(source.getDigest()));
+        assertEquals(bytes.equals("abc"), java.util.Arrays.equals(source.getDigest(),
+                saved.getAllValues().getLast().getDigest()));
         when(versions.findByInstitutionIdAndVersionId(5, 8)).thenReturn(Optional.of(source));
         // Include a false positive to exercise byte verification.
         when(versions.findByInstitutionIdAndDigestAndByteCountOrderByVersionId(5, source.getDigest(), 3))
@@ -48,5 +53,12 @@ class DuplicateDetectionServiceTest {
         assertEquals(results, service.detect(request));
         verify(comparisons, times(1)).save(any());
         verify(anomalies, times(alert ? 1 : 0)).save(any());
+        if (alert) {
+            verify(audit).generated(eq(1L), argThat(issue -> "EXACT_DUPLICATE".equals(issue.getAnomalyType())
+                    && issue.getSeverity() == AnomalySeverity.HIGH && issue.getComparison() == pair.getValue()));
+            verifyNoMoreInteractions(audit);
+        } else {
+            verifyNoInteractions(audit);
+        }
     }
 }
