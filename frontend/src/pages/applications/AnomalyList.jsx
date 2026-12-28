@@ -44,8 +44,11 @@ function Evidence({ row }) {
 }
 
 function Badges({ row }) {
-  if (row.type === 'EXACT_DUPLICATE') return <span className="badge text-bg-dark">Exact duplicate</span>;
-  return row.advisory ? <span className="badge text-bg-info">Advisory AI</span> : null;
+  if (row.type === 'EXACT_DUPLICATE') return <span className="badge text-bg-dark">Exact duplicate · byte verified</span>;
+  if (row.advisory) return <span className="badge text-bg-info">Advisory AI · verify manually</span>;
+  if (row.type === 'UNREADABLE') return <span className="badge text-bg-light">Low confidence</span>;
+  if (row.type === 'MISSING') return <span className="badge text-bg-light">Incomplete evidence</span>;
+  return <span className="badge text-bg-light">Rule-based comparison</span>;
 }
 
 function ReviewModal({ row, busy, error, onClose, onSubmit }) {
@@ -150,7 +153,7 @@ export default function AnomalyList({ id, onChanged }) {
     {result.data?.rows.length === 0 && <p className="text-secondary mb-0">{severity ? 'No findings at this severity.' : 'No findings recorded.'}</p>}
     {result.data?.rows.map(row => <article key={row.id} className="border-top py-3">
       <div className="d-flex flex-wrap gap-2 align-items-center mb-2">
-        <span className={'badge text-bg-' + ({ HIGH: 'danger', MEDIUM: 'warning', LOW: 'secondary' }[row.severity])}>{row.severity}</span>
+        <span className={'badge text-bg-' + ({ HIGH: 'danger', MEDIUM: 'warning', LOW: 'secondary' }[row.severity])}>{row.severity.toLowerCase()} severity</span>
         <Badges row={row} />
         <strong>{explainFinding(row)}</strong>
         <span className="ms-auto small">{row.status.replaceAll('_', ' ')}</span>

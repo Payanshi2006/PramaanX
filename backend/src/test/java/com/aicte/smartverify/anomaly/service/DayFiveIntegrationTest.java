@@ -47,8 +47,9 @@ class DayFiveIntegrationTest {
         return doc;
     }
 
-    @Test
-    void officerAnalysisCombinesCurrentExtractionsAndValidatedAdvisoryOnce() throws Exception {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    void officerAnalysisCombinesCurrentExtractionsAndValidatedAdvisoryOnce(boolean offline) throws Exception {
         var documents = mock(DocumentRepository.class);
         var pairs = mock(DocumentComparisonRepository.class);
         var anomalies = mock(AnomalyRepository.class);
@@ -57,6 +58,9 @@ class DayFiveIntegrationTest {
         var b = source(22, 32, "C?ty College");
         when(documents.findByApplicationIdOrderByCreatedAtDesc(7L)).thenReturn(List.of(b, a));
         var stored = new ArrayList<DocumentComparison>();
+        when(pairs.existingRules(DocumentComparison.Method.FIELDS, List.of(31L, 32L)))
+                .thenAnswer(call -> stored.stream().map(DocumentComparison::getRuleVersion)
+                        .collect(java.util.stream.Collectors.toSet()));
         when(pairs.save(any())).thenAnswer(call -> {
             DocumentComparison pair = call.getArgument(0);
             ReflectionTestUtils.setField(pair, "id", 45L);
@@ -79,7 +83,7 @@ class DayFiveIntegrationTest {
         when(client.generate(any(), anyString())).thenReturn("\uFEFF" + response);
         var audit = mock(FindingAudit.class);
         var local = new CrossDocumentService(audit, em, documents, versions, extractions, pairs, anomalies);
-        var comparison = new GeminiComparison(new GeminiClientConfig("test", "model"), client);
+        var comparison = new GeminiComparison(new GeminiClientConfig(offline ? "" : "test", "model"), client);
         var attempts = new GeminiAnalysisService(comparison, mock(AiAnalysisRepository.class));
         var service = new ApplicationAnalysis(audit, local, pairs, comparison, attempts,
                 new TransactionTemplate(mock(PlatformTransactionManager.class)), em);
@@ -87,13 +91,38 @@ class DayFiveIntegrationTest {
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
         var officer = new TestingAuthenticationToken("officer", "", "ROLE_OFFICER");
         mvc.perform(post("/api/validation/7/analyze").principal(officer))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.data.newFindings").value(2));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.newFindings").value(offline ? 1 : 2))
+                .andExpect(jsonPath("$.data.aiFailures").value(offline ? 1 : 0));
         assertEquals(0, service.analyze(7).newFindings());
+        if (offline) {
+            verifyNoInteractions(client);
+            verify(anomalies).saveAll(any());
+            verify(audit).generated(eq(7L), argThat(row -> "MISMATCH".equals(row.getAnomalyType())));
+            verify(em, never()).persist(any(Anomaly.class));
+            return;
+        }
         verify(client).generate(any(), argThat(body -> body.contains("c?ty college") && !body.contains("private")));
         verify(anomalies).saveAll(any());
         verify(audit, times(2)).generated(eq(7L), any());
         verify(em).persist(argThat(value -> value instanceof Anomaly row && row.getAnalysis() != null
                 && row.getAnalysis().getDocumentVersionId() == 32L && !row.getEvidence().contains("College")));
+    }
+
+    @Test
+    void oneHistoryQueryForAll190Pairs() {
+        var docs = mock(DocumentRepository.class);
+        var pairs = mock(DocumentComparisonRepository.class);
+        when(em.find(Application.class, 7L, LockModeType.PESSIMISTIC_WRITE)).thenReturn(mock(Application.class));
+        var inputs = java.util.stream.LongStream.rangeClosed(1, 20)
+                .mapToObj(i -> source(i, i + 30, "City College")).toList();
+        when(docs.findByApplicationIdOrderByCreatedAtDesc(7L)).thenReturn(inputs);
+        var local = new CrossDocumentService(mock(FindingAudit.class), em, docs, versions, extractions,
+                pairs, mock(AnomalyRepository.class));
+        assertEquals(190, local.analyze(7).summary().pairsChecked());
+        verify(pairs).existingRules(eq(DocumentComparison.Method.FIELDS), anyList());
+        verify(pairs, never()).findByLeftVersionIdAndRightVersionIdAndMethodAndRuleVersion(
+                anyLong(), anyLong(), any(), anyString());
+        verify(pairs, times(190)).save(any());
     }
 
     @Test

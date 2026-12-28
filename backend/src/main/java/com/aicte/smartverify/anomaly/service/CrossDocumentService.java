@@ -54,10 +54,15 @@ public class CrossDocumentService {
                     .ifPresent(sources::add);
         }
         sources.sort(Comparator.comparingLong(Source::id));
+        // Each rule key includes both globally unique extraction IDs, in version order.
+        Set<String> completed = sources.size() < 2 ? Set.of() : comparisons.existingRules(
+                DocumentComparison.Method.FIELDS, sources.stream().map(Source::id).toList());
         int added = 0;
         for (int i = 0; i < sources.size(); i++) {
             for (int j = i + 1; j < sources.size(); j++) {
-                added += compare(applicationId, sources.get(i), sources.get(j));
+                var left = sources.get(i);
+                var right = sources.get(j);
+                if (!completed.contains(ruleKey(left, right))) added += compare(applicationId, left, right);
             }
         }
         int n = sources.size();
@@ -72,8 +77,6 @@ public class CrossDocumentService {
         var method = DocumentComparison.Method.FIELDS;
         // A corrected extraction must be rechecked even when the underlying upload is unchanged.
         String rule = ruleKey(left, right);
-        if (comparisons.findByLeftVersionIdAndRightVersionIdAndMethodAndRuleVersion(
-                left.id(), right.id(), method, rule).isPresent()) return 0;
         var pair = new DocumentComparison();
         pair.setLeftVersionId(left.id());
         pair.setRightVersionId(right.id());
