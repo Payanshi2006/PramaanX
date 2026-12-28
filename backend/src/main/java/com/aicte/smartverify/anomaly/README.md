@@ -14,6 +14,33 @@ Version IDs refer to M2 document versions. Add foreign keys once M2 finalizes it
 
 ## Review
 
-New findings start OPEN. A reviewer moves them to IN_REVIEW and then DISMISSED or CONFIRMED. Confirmed issues become RESOLVED after correction. Record reviewer identity, time and reason in the future review history.
+New findings start OPEN. A reviewer moves them to IN_REVIEW and then DISMISSED or CONFIRMED. Confirmed issues become RESOLVED after correction. Each decision records reviewer identity, time and reason. The audit timeline excludes private comments.
 
 See the [Gemini contract](../../../../../../../../docs/m3/gemini.md), [duplicate plan](../../../../../../../../docs/m3/sha256.md) and [test matrix](../../../../../../../../docs/m3/mismatch-tests.md).
+
+## Day 8 demo
+
+The standalone [Compose file](../../../../../../../../compose.m3.yaml) runs the backend on 127.0.0.1:18081 with MySQL 8.4. Use Docker Desktop with Linux containers, PowerShell 7, Java 25 and Maven. Package the backend from the repository root before starting containers.
+
+```powershell
+Push-Location backend
+mvn.cmd -B package '-Dtest=com.aicte.smartverify.anomaly.**.*Test'
+Pop-Location
+```
+
+Set DB_PASS and JWT_SECRET privately in your shell or an ignored root .env file. Use a stable database password and a Base64 JWT secret containing at least 32 random bytes. Keep both stable when reusing the volumes. For the synthetic demo, set APP_SEED_DEMO_DATA=true and DEMO_USER_PASSWORD before first startup. Leave GEMINI_API_KEY and GEMINI_MODEL empty for deterministic offline operation. To opt in to external advisory comparisons, set both variables on the backend only. Never share rendered Compose configuration or container environment dumps.
+
+```powershell
+docker compose -f compose.m3.yaml config -q
+docker compose -f compose.m3.yaml up -d
+$env:VITE_API_BASE_URL = 'http://127.0.0.1:18081/api'
+Push-Location frontend
+npm.cmd run dev
+Pop-Location
+```
+
+Use a fresh frontend process on localhost:5173. Follow the [demo pack walkthrough](../../../../../../../../sample-data/m3/README.md). The synthetic PDFs use embedded text and require no OCR language packs. A local mismatch stays visible if advisory analysis is unavailable. Confidence describes the evidence quality and severity describes review priority. Neither grants approval.
+
+The field comparison service loads existing rule keys for all current version IDs in one query. The 20-document regression case covers 190 candidate pairs. This bounds history queries, not the total number of writes or the quadratic number of field comparisons. Corrected extractions have new rule keys.
+
+Run `pwsh -File docs/m3/test-restart.ps1` after packaging. It uses a unique temporary Compose project, checks a synthetic failed analysis and an upload marker across database and backend restarts, then removes only that test project and its volumes. For the regular demo, `docker compose -f compose.m3.yaml down` retains named volumes. Recreate the backend after replacing the JAR.
