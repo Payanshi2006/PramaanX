@@ -1,0 +1,40 @@
+name: pramaanx-m3
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: smartverify
+      MYSQL_USER: smartverify
+      MYSQL_PASSWORD: ${DB_PASS:?Set DB_PASS}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - database:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -u smartverify smartverify -e 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+  backend:
+    image: eclipse-temurin:25-jre
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["java", "-Xmx256m", "-XX:ActiveProcessorCount=2", "-jar", "/app/backend.jar"]
+    ports:
+      - "127.0.0.1:${M3_PORT:-18081}:8080"
+    environment:
+      DB_URL: jdbc:mysql://db:3306/smartverify?allowPublicKeyRetrieval=true&useSSL=false
+      DB_USER: smartverify
+      DB_PASS: ${DB_PASS:?Set DB_PASS}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      APP_SEED_DEMO_DATA: ${APP_SEED_DEMO_DATA:-false}
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-}
+      LOCAL_STORAGE_DIR: /data/uploads
+    volumes:
+      - ./backend/target/smartverify-backend-0.0.1-SNAPSHOT.jar:/app/backend.jar:ro
+      - uploads:/data/uploads
+volumes:
+  database:
+  uploads:
