@@ -31,6 +31,7 @@ services:
       GEMINI_MODEL: ${GEMINI_MODEL:-}
       APP_SEED_DEMO_DATA: ${APP_SEED_DEMO_DATA:-false}
       DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-}
+      LOGGING_LEVEL_COM_AICTE_SMARTVERIFY_ANOMALY: INFO
       LOCAL_STORAGE_DIR: /data/uploads
     volumes:
       - ./backend/target/smartverify-backend-0.0.1-SNAPSHOT.jar:/app/backend.jar:ro
