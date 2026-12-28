@@ -2,6 +2,7 @@ name: pramaanx-m3
 services:
   db:
     image: mysql:8.4
+    command: ["--performance-schema=OFF", "--innodb-buffer-pool-size=64M", "--max-connections=40"]
     environment:
       MYSQL_DATABASE: smartverify
       MYSQL_USER: smartverify
@@ -19,7 +20,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    command: ["java", "-Xmx256m", "-XX:ActiveProcessorCount=2", "-jar", "/app/backend.jar"]
+    command: ["java", "-Xmx224m", "-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1", "-XX:ActiveProcessorCount=2", "-jar", "/app/backend.jar"]
     ports:
       - "127.0.0.1:${M3_PORT:-18081}:8080"
     environment:
