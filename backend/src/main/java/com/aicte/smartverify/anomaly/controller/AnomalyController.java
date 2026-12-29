@@ -41,8 +41,15 @@ public class AnomalyController {
     public ApiResponse<java.util.List<AnomalyWorkflow.Item>> list(@PathVariable long applicationId,
             @RequestParam(required = false) String severity, Authentication auth) {
         requireReviewer(auth);
-        return ApiResponse.success(workflow.list(applicationId, severity == null || severity.isBlank() ? null
-                : com.aicte.smartverify.anomaly.entity.AnomalySeverity.valueOf(severity.strip().toUpperCase(java.util.Locale.ROOT))));
+        com.aicte.smartverify.anomaly.entity.AnomalySeverity filter = null;
+        if (severity != null && !severity.isBlank()) {
+            try {
+                filter = com.aicte.smartverify.anomaly.entity.AnomalySeverity.valueOf(severity.strip().toUpperCase(java.util.Locale.ROOT));
+            } catch (IllegalArgumentException invalid) {
+                throw new IllegalArgumentException("Choose LOW, MEDIUM or HIGH severity.");
+            }
+        }
+        return ApiResponse.success(workflow.list(applicationId, filter));
     }
 
     @PostMapping("/anomalies/{id}/review")

@@ -118,7 +118,7 @@ public class AnomalyWorkflow {
         var row = em.find(Anomaly.class, id, LockModeType.PESSIMISTIC_WRITE);
         if (row == null) throw new ResourceNotFoundException("Anomaly not found");
         if (!allowed(row.getStatus(), decision.status()))
-            throw new IllegalArgumentException("Invalid review transition");
+            throw new IllegalArgumentException("This decision is unavailable for the current status. Refresh the findings and try again.");
         var user = users.findByEmail(actor.getName()).orElseThrow(() -> new ResourceNotFoundException("Reviewer not found"));
         var audit = new AnomalyReview();
         audit.setAnomaly(row);
