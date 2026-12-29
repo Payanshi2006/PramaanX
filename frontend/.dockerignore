@@ -1,0 +1,14 @@
+node_modules
+dist
+coverage
+smoke
+tests
+docs
+.git
+.idea
+.vscode
+.env
+.env.*
+*.log
+*.tmp
+README.md
