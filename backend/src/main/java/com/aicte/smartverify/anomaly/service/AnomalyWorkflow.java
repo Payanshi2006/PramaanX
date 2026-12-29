@@ -2,14 +2,15 @@ package com.aicte.smartverify.anomaly.service;
 
 import com.aicte.smartverify.anomaly.entity.*;
 import com.aicte.smartverify.application.entity.Application;
-import com.aicte.smartverify.common.exception.ResourceNotFoundException;
 import com.aicte.smartverify.auth.repository.UserRepository;
+import com.aicte.smartverify.common.exception.ResourceNotFoundException;
+import com.aicte.smartverify.document.entity.DocumentVersion;
 import jakarta.persistence.*;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.EnumMap;
-import com.aicte.smartverify.document.entity.DocumentVersion;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AnomalyWorkflow {
     private final EntityManager em;
+    private final UserRepository users;
+    private final FindingAudit timeline;
 
     public record EvidenceDoc(long documentId, long versionId, int versionNumber) {}
 
@@ -96,9 +99,6 @@ public class AnomalyWorkflow {
                 .getResultList().stream().map(this::item).toList();
     }
 
-    private final UserRepository users;
-    private final FindingAudit timeline;
-
     public record Decision(AnomalyStatus status, String reason) {}
 
     static boolean allowed(AnomalyStatus from, AnomalyStatus to) {
@@ -111,7 +111,7 @@ public class AnomalyWorkflow {
     }
 
     @Transactional
-    public Item review(long id, Decision decision, org.springframework.security.core.Authentication actor) {
+    public Item review(long id, Decision decision, Authentication actor) {
         if (decision == null || decision.reason() == null || decision.reason().isBlank()
                 || decision.reason().length() > 1000)
             throw new IllegalArgumentException("Enter a review reason of up to 1000 characters");
