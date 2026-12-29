@@ -1,5 +1,11 @@
 # Day 9 M3 verification
 
+## Final project run
+
+After the message and formatting changes, the full Maven suite passed 366 tests and the frontend passed 60 tests. Neither suite reported failures or skips. The Vite production build and ESLint on the changed M3 frontend files passed. The final run includes the two new fallback message tests.
+
+## Initial focused run
+
 Checkpoint after the comparison, wording and prompt changes on feature/m3-day9-safeguards, based on 5fb39c5.
 
 | Check | Result |

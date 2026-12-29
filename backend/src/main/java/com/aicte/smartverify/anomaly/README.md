@@ -1,6 +1,25 @@
 # M3 anomaly detection
 
-Day 1 defines storage and review contracts. The backend compares one immutable upload version against application fields, or compares two versions for duplicates and inconsistent fields. Findings flag evidence for human review. They never decide approval.
+M3 checks uploads for exact duplicates and compares extracted fields across documents in an application. Officers and admins review the evidence. Findings never change an application decision automatically.
+
+## Reading a comparison
+
+1. Extract at least two current documents with readable, labeled fields. Open the application's Anomalies tab and select **Compare documents**.
+2. Check how many pairs ran. A skipped comparison gives no assurance about the documents. Zero new findings can mean the same pair was already analyzed.
+3. Match each masked value to its version before downloading evidence. Document A and Document B indicate comparison order. Neither is automatically authoritative.
+4. For advisory AI, check both the reference document and the document under review. If an AI check fails, use the local findings and original documents. A failed check cannot establish a match.
+
+Read the [deterministic rules](../../../../../../../../docs/m3/deterministic-rules.md), [AI safeguards and privacy limits](../../../../../../../../docs/m3/ai-safeguards.md) and [Day 9 verification results](../../../../../../../../docs/m3/day9-results.md).
+
+## Reviewer API
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/api/validation/{applicationId}/analyze` | Run comparisons and report skipped documents and advisory failures |
+| GET | `/api/anomalies/{applicationId}` | List findings, optionally filtered with `?severity=HIGH`, `MEDIUM` or `LOW` |
+| GET | `/api/anomalies/{applicationId}/summary` | Count all findings by status and severity, independently of the list filter |
+| POST | `/api/anomalies/{id}/review` | Submit a status and a required reason |
+| GET | `/api/anomalies/{id}/documents/{documentId}/versions/{versionId}` | Download an evidence version linked to that finding |
 
 ## Storage
 
@@ -10,7 +29,7 @@ Apply the drafts under `src/main/resources/db/schema` in this order in an empty 
 2. `document_comparisons.sql` stores the smaller version ID first. Reuse the row on a retry with the same method and rule version.
 3. `anomalies.sql` links a finding to exactly one attempt or comparison. Save findings and their successful source in one transaction. Use evidence JSON with source field references and masked values.
 
-Version IDs refer to M2 document versions. Add foreign keys once M2 finalizes its schema. Use UTC for timestamps and JPA EnumType.STRING for both enums.
+Version IDs refer to M2 document versions. Existing schemas without automatic Hibernate updates also need the advisory link in `m3_day5.sql`. Use UTC timestamps and store enum values as strings.
 
 ## Review
 
