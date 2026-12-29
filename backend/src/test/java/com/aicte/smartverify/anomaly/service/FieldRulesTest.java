@@ -44,7 +44,7 @@ class FieldRulesTest {
         assertFalse(certificate.getEvidence().contains("123456"));
         var evidence = GeminiPrompt.JSON.readTree(certificate.getEvidence());
         assertEquals(15L, evidence.get("rightVersionId").asLong());
-        assertFalse(CertificateIds.matches("a1", "A1"));
+        assertEquals("MISMATCH", compare("Certificate ID: a1", "Certificate ID: A1").getFirst().getAnomalyType());
     }
 
     @Test

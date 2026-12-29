@@ -62,7 +62,7 @@ final class FieldRules {
         boolean same = switch (key) {
             case "address" -> AddressSimilarity.matches(a, b);
             case "institution_name" -> InstitutionNames.normalize(a).equals(InstitutionNames.normalize(b));
-            default -> CertificateIds.matches(a, b);
+            default -> a.strip().equals(b.strip());
         };
         return same ? null : "MISMATCH";
     }
