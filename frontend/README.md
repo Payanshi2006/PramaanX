@@ -1,4 +1,7 @@
-# PramaanX frontend (M5 / Days 1-2)
+# PramaanX frontend (M5)
+
+Current container/Nginx instructions, visual checks and limitations: [Day 8 implementation notes](../docs/M5_DAY8.md).
+For illustrated usage, see the [Day 8 user guide](../docs/M5_DAY8_USER_GUIDE.md). The sections below retain the earlier day-by-day implementation history.
 
 React + Vite frontend with Bootstrap, Axios, React Router and Recharts.
 Day 2 adds working login/registration flows against M1's existing auth endpoints,

@@ -23,7 +23,7 @@ PramaanX/
 
 ## Prerequisites
 
-- **Java** (JDK 17+ recommended) & **Maven** (or included Maven wrapper once scaffolded)
+- **Java 25** & **Maven** (matching the backend compiler configuration)
 - **MySQL 8+**
 - **Node.js** & **npm**
 
@@ -31,3 +31,6 @@ PramaanX/
 
 - Keep secrets, database credentials, and JWT keys in environment variables or local `.env` files (never commit `.env`).
 - Local build artifacts (`target/`, `node_modules/`), uploaded files (`uploads/`), and IDE configuration (`.idea/`) are excluded via `.gitignore`.
+
+Frontend Docker/Nginx setup: [M5 Day 8 deployment and validation](docs/M5_DAY8.md).
+Screenshots and workspace instructions: [PramaanX user guide](docs/M5_DAY8_USER_GUIDE.md).
