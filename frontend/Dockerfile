@@ -14,6 +14,9 @@ FROM nginx:stable-alpine AS runtime
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 8080
 
+ENV BACKEND_HOST=backend BACKEND_PORT=8080
+ENV NGINX_ENVSUBST_FILTER="^(BACKEND_HOST|BACKEND_PORT)$"
+COPY --chmod=755 nginx/10-validate-upstream.sh /docker-entrypoint.d/10-validate-upstream.sh
 COPY nginx/nginx.conf /etc/nginx/nginx.conf
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 RUN chown -R nginx:nginx /etc/nginx/conf.d

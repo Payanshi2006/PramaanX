@@ -1,0 +1,20 @@
+# Overlay on the team's existing DB/API stack; no duplicate database or backend.
+services:
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: /api
+    ports:
+      - "127.0.0.1:${UI_PORT:-8088}:8080"
+    environment:
+      BACKEND_HOST: backend
+      BACKEND_PORT: "8080"
+    depends_on:
+      backend:
+        condition: service_started
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
