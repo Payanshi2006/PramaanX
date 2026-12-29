@@ -154,6 +154,7 @@ h1 { font-size: clamp(1.65rem, 3vw, 2rem); font-weight: 700; letter-spacing: -.0
 }
 
 /* Day 8: aligned dashboard and shared page rhythm. */
+.text-secondary { color: #526175 !important; }
 .page-heading { padding-bottom: 8px; }
 .page-heading > div:first-child { flex: 1 1 280px; }
 .dashboard-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
@@ -169,7 +170,7 @@ h1 { font-size: clamp(1.65rem, 3vw, 2rem); font-weight: 700; letter-spacing: -.0
 .application-tabs { flex-wrap: nowrap; gap: 4px; overflow-x: auto; padding: 6px; border: 1px solid #cbd9df; border-radius: 12px; background: #eaf0f3; scrollbar-width: thin; }
 .application-tabs .btn { flex: 0 0 auto; border: 0; border-radius: 8px; padding: 11px 15px; font-weight: 600; }
 .application-tabs .btn-outline-secondary { color: #405367; }
-.application-tabs .btn[aria-selected="true"] { box-shadow: 0 2px 5px #142e4726; }
+.application-tabs .btn[aria-selected="true"] { background: #236958; color: #fff; box-shadow: 0 2px 5px #142e4726; }
 .application-tabs .btn:focus-visible { outline-offset: -3px; }
 .application-panel { min-height: 160px; scroll-margin-top: 20px; }
 .application-actions { display: flex; align-items: center; justify-content: flex-end; }
@@ -183,6 +184,7 @@ h1 { font-size: clamp(1.65rem, 3vw, 2rem); font-weight: 700; letter-spacing: -.0
   a { color: #9ddcd0; }
   a:hover { color: #d0fff3; }
   .brand, .workspace-link, .application-tabs .btn-outline-secondary { color: #e8f0f7; }
+  .brand-accent { color: #9ddcd0; }
   .workspace-link:hover, .workspace-link.active { background: #23483f; color: #d5fff2; }
   .text-secondary, .metric-label, .account-role, .sidebar-heading, .sidebar-note p, .application-metadata dt, .form-text, .app-footer { color: #bbcbd9 !important; }
   .eyebrow { color: #9ddcd0; }

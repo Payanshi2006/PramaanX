@@ -1,0 +1,50 @@
+name: Frontend container smoke
+on:
+  pull_request:
+    paths:
+      - 'frontend/**'
+      - 'backend/src/main/java/com/aicte/smartverify/report/**'
+      - 'backend/src/test/java/com/aicte/smartverify/report/**'
+      - 'compose.m5.yaml'
+      - '.github/workflows/frontend-container.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  container-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/smoke/package-lock.json
+      - name: Generate synthetic PDF fixtures
+        working-directory: backend
+        run: mvn -B -q -Dtest=ReportTest,ReportEdgeCasesTest test
+      - name: Install isolated browser runner
+        working-directory: frontend/smoke
+        run: npm ci
+      - name: Install Chromium
+        working-directory: frontend/smoke
+        run: npx playwright install --with-deps chromium
+      - name: Build and exercise the actual frontend container
+        working-directory: frontend/smoke
+        env:
+          SMOKE_BROWSER_CHANNEL: chromium
+        run: npm run test:day8
+      - name: Keep synthetic visual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-container-evidence
+          path: frontend/smoke/artifacts/day8/
+          if-no-files-found: ignore

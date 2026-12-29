@@ -1,1 +1,1 @@
-{"name":"pramaanx-ui-smoke","private":true,"scripts":{"test":"node day7.cjs"},"devDependencies":{"playwright":"1.66.1"}}
+{"name":"pramaanx-ui-smoke","private":true,"scripts":{"test":"node day7.cjs","test:day8":"node day8.cjs"},"devDependencies":{"playwright":"1.66.1"}}

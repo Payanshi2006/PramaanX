@@ -59,7 +59,7 @@ public class ReportPdf {
    }
    boolean finding=text.startsWith("Finding #");
    if(finding && y-58<BOTTOM)newPage();
-   PDFont font=finding?bold:normal;int size=finding?10:10;
+   PDFont font=finding?bold:normal;int size=10;
    for(String row:wrap(text,font,size,WIDTH)) {
     if(y-14<BOTTOM)newPage();
     draw(stream,font,size,LEFT,y,row,INK);y-=14;

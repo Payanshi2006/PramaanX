@@ -43,6 +43,12 @@ class ReportTest {
    assertTrue(pdf.getNumberOfPages()>2);
    String text=new PDFTextStripper().getText(pdf);
    assertTrue(text.contains("END OF REPORT"));assertTrue(text.contains("Finding #89"));
+   for(int page=1;page<=pdf.getNumberOfPages();page++) {
+    var reader=new PDFTextStripper();reader.setStartPage(page);reader.setEndPage(page);
+    String pageText=reader.getText(pdf);
+    assertTrue(pageText.contains("PRAMAANX / VALIDATION REPORT"));
+    assertTrue(pageText.contains("Page "+page+" of "+pdf.getNumberOfPages()));
+   }
   }
   Files.createDirectories(Path.of("target/report-samples"));Files.write(Path.of("target/report-samples/multipage.pdf"),bytes);
  }
