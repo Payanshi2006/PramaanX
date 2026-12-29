@@ -11,7 +11,7 @@ export default function ApplicationSections({ value, onChange }) {
         if (event.key === 'ArrowLeft') target = sections[(index + sections.length - 1) % sections.length];
         if (event.key === 'Home') target = sections[0];
         if (event.key === 'End') target = sections.at(-1);
-        if (target) { event.preventDefault(); onChange(target.id); document.getElementById(`tab-${target.id}`)?.focus(); }
+        if (target) { event.preventDefault(); onChange(target.id); const button = document.getElementById(`tab-${target.id}`); button?.focus({ preventScroll: true }); button?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
       }}>{section.label}</button>)}
   </div>;
 }

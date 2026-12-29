@@ -164,3 +164,13 @@ h1 { font-size: clamp(1.65rem, 3vw, 2rem); font-weight: 700; letter-spacing: -.0
 .chart-container { height: 300px; }
 @media (max-width: 1100px) { .dashboard-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 420px) { .metric-card { padding: 16px; } }
+
+/* Keep the seven-section workspace on one aligned, keyboard-scrollable rail. */
+.application-tabs { flex-wrap: nowrap; gap: 4px; overflow-x: auto; padding: 6px; border: 1px solid #cbd9df; border-radius: 12px; background: #eaf0f3; scrollbar-width: thin; }
+.application-tabs .btn { flex: 0 0 auto; border: 0; border-radius: 8px; padding: 11px 15px; font-weight: 600; }
+.application-tabs .btn-outline-secondary { color: #405367; }
+.application-tabs .btn[aria-selected="true"] { box-shadow: 0 2px 5px #142e4726; }
+.application-tabs .btn:focus-visible { outline-offset: -3px; }
+.application-panel { min-height: 160px; scroll-margin-top: 20px; }
+.application-actions { display: flex; align-items: center; justify-content: flex-end; }
+@media (max-width: 767px) { .application-tabs .btn { padding: 10px 12px; } .application-actions { justify-content: flex-start; } }
