@@ -52,10 +52,10 @@ export default function ApplicationDetailPage() {
         <div className="col-12"><dt>Description</dt><dd className="application-description">{application.description || 'No description provided.'}</dd></div>
       </dl>
     </div>
-    {['ADMIN', 'OFFICER'].includes(user.role) && <ExportReportButton key={application.id} applicationId={application.id} />}
+    <div className="application-actions print-hidden">{['ADMIN', 'OFFICER'].includes(user.role) && <ExportReportButton key={application.id} applicationId={application.id} />}</div>
     {['ADMIN', 'OFFICER'].includes(user.role) && <ReviewerDecisionPanel application={application} />}
     <ApplicationSections value={tab} onChange={setTab} />
-    <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} tabIndex={0}>
+    <div className="application-panel" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} tabIndex={0}>
       {tab === 'documents' ? <DocumentUploadPanel key={application.id} applicationId={application.id} onUploaded={() => { setRefreshKey((value) => value + 1); announceActivityChange(); }} />
         : tab === 'anomalies' ? (['ADMIN', 'OFFICER'].includes(user.role) ? <><p className="small text-secondary">Automated findings support reviewer decisions. AI-derived findings, where present, are advisory.</p><AnomalyList key={application.id} id={application.id} onChanged={announceActivityChange} /></> : <StatePanel title="Reviewer access required" message="Anomaly review is available to Officer and Admin accounts." />)
         : tab === 'compliance' ? <CompliancePanel key={application.id} applicationId={application.id} onEvaluated={() => setRefreshKey((value) => value + 1)} />

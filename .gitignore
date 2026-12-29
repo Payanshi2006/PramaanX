@@ -34,3 +34,5 @@ pnpm-debug.log*
 Thumbs.db
 Desktop.ini
 frontend/smoke/artifacts/
+
+.env.docker

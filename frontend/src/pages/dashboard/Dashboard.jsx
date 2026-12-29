@@ -19,7 +19,7 @@ export default function Dashboard() {
 
   return <section aria-labelledby="page-title">
     <p className="eyebrow">{workspace.eyebrow}</p>
-    <div className="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
+    <div className="page-heading d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
       <div><h1 id="page-title">{workspace.title}</h1><p className="text-secondary mb-0">{workspace.description}</p></div>
       <div className="d-flex flex-wrap gap-2">{workspace.actions.map((action, index) => <Link key={action.to} className={`btn ${index === 0 ? 'btn-primary' : 'btn-outline-secondary'}`} to={action.to}>{action.label} &rarr;</Link>)}</div>
     </div>
@@ -27,11 +27,11 @@ export default function Dashboard() {
       : summary.status === 'error' ? <StatePanel title="Dashboard unavailable" message={getResourceError(summary.error).message} error onRetry={summary.retry} />
         : <>
           <p className="small text-secondary">Live counts for records you can access. Refreshed at {data.refreshedAt}.</p>
-          <div className="row g-3 mb-4">{[
+          <div className="dashboard-metrics mb-4" aria-label="Workspace counts">{[
             ['Applications', data.applications], ['Documents', data.documents],
             ['Under review', data.applicationStatusCounts.UNDER_REVIEW || 0], ['Unread notifications', data.unreadNotifications],
-          ].map(([label, count]) => <div key={label} className="col-6 col-xl-3"><div className="surface p-4 h-100"><p className="text-secondary small mb-2">{label}</p><span className="stat-value">{count}</span></div></div>)}</div>
-          <div className="surface p-4"><div className="d-flex justify-content-between align-items-center gap-3"><h2 className="h5">Application status</h2><button className="btn btn-sm btn-outline-secondary" onClick={summary.retry}>Refresh dashboard</button></div>
+          ].map(([label, count]) => <div key={label} className="metric-item"><div className="surface metric-card"><p className="metric-label">{label}</p><span className="stat-value" aria-label={`${label}: ${count}`}>{count.toLocaleString()}</span></div></div>)}</div>
+          <div className="surface p-4"><div className="section-heading"><h2 className="h5 mb-0">Application status</h2><button className="btn btn-sm btn-outline-secondary" onClick={summary.retry}>Refresh dashboard</button></div>
             <ApplicationStatusChart counts={data.applicationStatusCounts} total={data.applications} />
           </div>
         </>}
