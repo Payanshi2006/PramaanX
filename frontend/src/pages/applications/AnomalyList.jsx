@@ -3,7 +3,7 @@ import client from '../../api/axiosClient.js';
 import { unwrapList, unwrapResource, getResourceError } from '../../api/resourceData.js';
 import useResource from '../../hooks/useResource.js';
 
-import { comparisonValues, explainFinding } from '../../utils/anomalyReview.js';
+import { analysisMessage, comparisonValues, explainFinding } from '../../utils/anomalyReview.js';
 
 const transitions = { OPEN: ['IN_REVIEW'], IN_REVIEW: ['CONFIRMED', 'DISMISSED'], CONFIRMED: ['RESOLVED'] };
 const labels = { IN_REVIEW: 'Start review', CONFIRMED: 'Confirm', DISMISSED: 'Dismiss', RESOLVED: 'Resolve' };
@@ -113,10 +113,7 @@ export default function AnomalyList({ id, onChanged }) {
     setSummary('');
     try {
       const data = unwrapResource(await client.post(path, body, { timeout: body ? 15000 : 90000 }));
-      setSummary(body ? 'Review saved.' :
-        data.pairsChecked + ' document pairs checked, ' + data.newFindings + ' new findings, ' +
-        data.skipped + ' documents skipped.' +
-        (data.aiFailures ? ' Advisory AI unavailable for ' + data.aiFailures + ' checks. Local findings saved.' : '') + (data.pairsChecked ? '' : ' Two readable extractions with labeled fields are required.'));
+      setSummary(body ? 'Review saved.' : analysisMessage(data));
       setSelected(null);
       result.retry();
       onChanged?.();
