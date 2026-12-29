@@ -56,7 +56,9 @@ class DaySixReviewTest {
         var officer = new TestingAuthenticationToken("staff", "", "ROLE_OFFICER");
         controller.list(7, "high", officer);
         verify(workflow).list(7, AnomalySeverity.HIGH);
-        assertThrows(IllegalArgumentException.class, () -> controller.list(7, "unknown", officer));
+        var error = assertThrows(IllegalArgumentException.class, () -> controller.list(7, "unknown", officer));
+        assertEquals("Choose LOW, MEDIUM or HIGH severity.", error.getMessage());
+        verifyNoMoreInteractions(workflow);
         assertThrows(AccessDeniedException.class, () -> controller.summary(7,
                 new TestingAuthenticationToken("user", "", "ROLE_INSTITUTION")));
     }

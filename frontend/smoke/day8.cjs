@@ -16,7 +16,8 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 function command(program, args, options = {}) {
  const result = spawnSync(program, args, { encoding: 'utf8', windowsHide: true, ...options });
  if (result.error || result.status !== 0) throw new Error(result.error?.message || result.stderr || result.stdout || `${program} failed`);
- return result.stdout.trim();
+ // The Docker build streams logs to the parent, so it has no captured stdout.
+ return result.stdout?.trim() ?? '';
 }
 async function freePort() { const socket = net.createServer();await new Promise(resolve => socket.listen(0, '127.0.0.1', resolve));const port = socket.address().port;await new Promise(resolve => socket.close(resolve));return port; }
 async function checkContrast(page, selector) {

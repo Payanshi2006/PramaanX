@@ -19,7 +19,10 @@ final class FieldRules {
                 case "registration no.", "registration no", "registration id", "registration number" -> "registration_id";
                 default -> null;
             };
-            if (key != null) fields.putIfAbsent(key, parts[1].strip());
+            if (key != null) {
+                // OCR may repeat a blank header before the populated field.
+                fields.merge(key, parts[1].strip(), (first, next) -> first.isBlank() ? next : first);
+            }
         }
         return fields;
     }
@@ -59,7 +62,7 @@ final class FieldRules {
         boolean same = switch (key) {
             case "address" -> AddressSimilarity.matches(a, b);
             case "institution_name" -> InstitutionNames.normalize(a).equals(InstitutionNames.normalize(b));
-            default -> CertificateIds.matches(a, b);
+            default -> a.strip().equals(b.strip());
         };
         return same ? null : "MISMATCH";
     }

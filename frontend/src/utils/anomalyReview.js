@@ -15,6 +15,22 @@ export function explainFinding({ field, type }) {
   return label + ' differs between the two documents.';
 }
 
+export function analysisMessage({ pairsChecked, newFindings, skipped, aiFailures }) {
+  const parts = [];
+  if (pairsChecked === 0) {
+    parts.push('No comparison ran. Extract readable, labeled fields from at least two documents.');
+  } else {
+    parts.push(pairsChecked + (pairsChecked === 1 ? ' document pair checked.' : ' document pairs checked.'));
+    parts.push(newFindings + (newFindings === 1 ? ' new finding.' : ' new findings.'));
+  }
+  if (skipped) parts.push(skipped + (skipped === 1 ? ' document skipped.' : ' documents skipped.'));
+  if (aiFailures) {
+    parts.push(aiFailures + (aiFailures === 1 ? ' advisory AI check failed.' : ' advisory AI checks failed.'));
+    parts.push('Local checks completed. Review the source documents before deciding.');
+  }
+  return parts.join(' ');
+}
+
 export function comparisonValues(row) {
   if (row.type === 'EXACT_DUPLICATE') return [];
   let evidence;
@@ -25,6 +41,9 @@ export function comparisonValues(row) {
     const masked = evidence[side];
     const value = masked === '[absent]' ? 'Not available' :
       typeof masked === 'string' && /^\*{3}.{0,2}$/u.test(masked) ? masked : 'Hidden';
-    return { label: side === 'left' ? 'Expected (reference)' : 'Found', value, doc };
+    const labels = row.advisory
+      ? { left: 'Reference document', right: 'Document under review' }
+      : { left: 'Document A', right: 'Document B' };
+    return { label: labels[side], value, doc };
   });
 }

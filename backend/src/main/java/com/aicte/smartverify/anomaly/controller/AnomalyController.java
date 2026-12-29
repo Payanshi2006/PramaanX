@@ -1,12 +1,16 @@
 package com.aicte.smartverify.anomaly.controller;
 
-import com.aicte.smartverify.anomaly.service.*;
+import com.aicte.smartverify.anomaly.entity.AnomalySeverity;
+import com.aicte.smartverify.anomaly.service.AnomalyWorkflow;
+import com.aicte.smartverify.anomaly.service.ApplicationAnalysis;
 import com.aicte.smartverify.common.dto.ApiResponse;
-import com.aicte.smartverify.document.service.LocalStorageService;
 import com.aicte.smartverify.common.exception.ResourceNotFoundException;
+import com.aicte.smartverify.document.service.LocalStorageService;
+import java.util.List;
+import java.util.Locale;
+import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.*;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -16,6 +20,8 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api")
 public class AnomalyController {
     private final ApplicationAnalysis service;
+    private final AnomalyWorkflow workflow;
+    private final LocalStorageService storage;
 
     private static void requireReviewer(Authentication auth) {
         if (auth == null || auth.getAuthorities().stream().noneMatch(a ->
@@ -29,8 +35,6 @@ public class AnomalyController {
         return ApiResponse.success(service.analyze(applicationId));
     }
 
-    private final AnomalyWorkflow workflow;
-
     @GetMapping("/anomalies/{applicationId}/summary")
     public ApiResponse<AnomalyWorkflow.Counts> summary(@PathVariable long applicationId, Authentication auth) {
         requireReviewer(auth);
@@ -38,11 +42,18 @@ public class AnomalyController {
     }
 
     @GetMapping("/anomalies/{applicationId}")
-    public ApiResponse<java.util.List<AnomalyWorkflow.Item>> list(@PathVariable long applicationId,
+    public ApiResponse<List<AnomalyWorkflow.Item>> list(@PathVariable long applicationId,
             @RequestParam(required = false) String severity, Authentication auth) {
         requireReviewer(auth);
-        return ApiResponse.success(workflow.list(applicationId, severity == null || severity.isBlank() ? null
-                : com.aicte.smartverify.anomaly.entity.AnomalySeverity.valueOf(severity.strip().toUpperCase(java.util.Locale.ROOT))));
+        AnomalySeverity filter = null;
+        if (severity != null && !severity.isBlank()) {
+            try {
+                filter = AnomalySeverity.valueOf(severity.strip().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException invalid) {
+                throw new IllegalArgumentException("Choose LOW, MEDIUM or HIGH severity.");
+            }
+        }
+        return ApiResponse.success(workflow.list(applicationId, filter));
     }
 
     @PostMapping("/anomalies/{id}/review")
@@ -51,8 +62,6 @@ public class AnomalyController {
         requireReviewer(auth);
         return ApiResponse.success(workflow.review(id, decision, auth));
     }
-
-    private final LocalStorageService storage;
 
     @GetMapping("/anomalies/{id}/documents/{documentId}/versions/{versionId}")
     public ResponseEntity<FileSystemResource> evidence(@PathVariable long id, @PathVariable long documentId,

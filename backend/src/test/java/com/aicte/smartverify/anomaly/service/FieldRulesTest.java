@@ -7,6 +7,17 @@ import static com.aicte.smartverify.anomaly.entity.AnomalyStatus.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FieldRulesTest {
+    @Test
+    void blankHeaderDoesNotHideFirstPopulatedAlias() {
+        var text = "Registration ID:\nRegistration number: 0012\nRegistration ID: 7777";
+        assertTrue(compare(text, "Registration ID: 0012").isEmpty());
+        var rows = compare("Registration ID: 12", text);
+        assertEquals(1, rows.size());
+        assertEquals("MISMATCH", rows.getFirst().getAnomalyType());
+        assertEquals(AnomalySeverity.HIGH, rows.getFirst().getSeverity());
+        assertEquals("MISSING", compare("Registration ID:\nRegistration ID:", text).getFirst().getAnomalyType());
+    }
+
     private List<Anomaly> compare(String first, String second) {
         var pair = new DocumentComparison();
         pair.setLeftVersionId(11L);
@@ -33,7 +44,7 @@ class FieldRulesTest {
         assertFalse(certificate.getEvidence().contains("123456"));
         var evidence = GeminiPrompt.JSON.readTree(certificate.getEvidence());
         assertEquals(15L, evidence.get("rightVersionId").asLong());
-        assertFalse(CertificateIds.matches("a1", "A1"));
+        assertEquals("MISMATCH", compare("Certificate ID: a1", "Certificate ID: A1").getFirst().getAnomalyType());
     }
 
     @Test
