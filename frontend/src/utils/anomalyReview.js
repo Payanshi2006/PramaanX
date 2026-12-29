@@ -25,6 +25,9 @@ export function comparisonValues(row) {
     const masked = evidence[side];
     const value = masked === '[absent]' ? 'Not available' :
       typeof masked === 'string' && /^\*{3}.{0,2}$/u.test(masked) ? masked : 'Hidden';
-    return { label: side === 'left' ? 'Expected (reference)' : 'Found', value, doc };
+    const labels = row.advisory
+      ? { left: 'Reference document', right: 'Document under review' }
+      : { left: 'Document A', right: 'Document B' };
+    return { label: labels[side], value, doc };
   });
 }
