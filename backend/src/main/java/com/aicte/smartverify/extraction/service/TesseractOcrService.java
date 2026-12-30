@@ -9,18 +9,24 @@ import org.springframework.stereotype.Service;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 @Slf4j
 @Service
 public class TesseractOcrService {
+
+    private static final List<String> LINUX_TESSDATA_CANDIDATES = List.of(
+            "/usr/share/tesseract-ocr/5/tessdata",
+            "/usr/share/tesseract-ocr/4.00/tessdata"
+    );
 
     private final String tessdataPath;
     private final String language;
 
     public TesseractOcrService(@Value("${app.ocr.tessdata-path:}") String tessdataPath,
                                @Value("${app.ocr.language:eng}") String language) {
-        this.tessdataPath = tessdataPath;
-        this.language = language;
+        this.tessdataPath = tessdataPath == null ? "" : tessdataPath.trim();
+        this.language = (language == null || language.isBlank()) ? "eng" : language.trim();
     }
 
     public String recognize(BufferedImage image) {
@@ -28,16 +34,17 @@ public class TesseractOcrService {
             log.info("Skipping OCR for null or blank image");
             return "";
         }
+        String effectiveDatapath = resolveEffectiveTessdataPath();
         // A missing language file can crash the native library, so check first.
-        if (!tessdataPath.isBlank()
-                && !Files.exists(Path.of(tessdataPath, language + ".traineddata"))) {
+        if (!effectiveDatapath.isBlank()
+                && !hasLanguageData(effectiveDatapath)) {
             throw new ExtractionException("OCR language data is not installed");
         }
         try {
             // Tesseract instances are not thread safe: use one per call.
             Tesseract tesseract = new Tesseract();
-            if (!tessdataPath.isBlank()) {
-                tesseract.setDatapath(tessdataPath);
+            if (!effectiveDatapath.isBlank()) {
+                tesseract.setDatapath(effectiveDatapath);
             }
             tesseract.setLanguage(language);
             return tesseract.doOCR(image).strip();
@@ -45,6 +52,25 @@ public class TesseractOcrService {
             log.error("Tesseract OCR failed", ex);
             throw new ExtractionException("OCR failed; check the Tesseract installation", ex);
         }
+    }
+
+    String resolveEffectiveTessdataPath() {
+        if (!tessdataPath.isBlank()) {
+            return tessdataPath;
+        }
+        for (String candidate : LINUX_TESSDATA_CANDIDATES) {
+            if (hasLanguageData(candidate)) {
+                log.debug("Using detected Linux tessdata path: {}", candidate);
+                return candidate;
+            }
+        }
+        return "";
+    }
+
+    boolean hasLanguageData(String directory) {
+        return directory != null
+                && !directory.isBlank()
+                && Files.isRegularFile(Path.of(directory, language + ".traineddata"));
     }
 
     /** Returns true when an image is null, empty, or contains a single uniform color. */
