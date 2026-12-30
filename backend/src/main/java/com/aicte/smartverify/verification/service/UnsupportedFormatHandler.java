@@ -37,8 +37,12 @@ public class UnsupportedFormatHandler {
             return FormatKind.IMAGE_QR_SUPPORTED;
         }
         if (data == null || data.length == 0) {
-            if (name.endsWith(".pdf") || "application/pdf".equals(mime)) return FormatKind.PDF_DOCUMENT;
-            if (IMAGE_EXTS.stream().anyMatch(name::endsWith) || mime.startsWith("image/jpeg") || "image/png".equals(mime)) {
+            if (name.endsWith(".pdf") || "application/pdf".equals(mime)) {
+                return FormatKind.PDF_DOCUMENT;
+            }
+            if (IMAGE_EXTS.stream().anyMatch(name::endsWith)
+                    || mime.startsWith("image/jpeg")
+                    || "image/png".equals(mime)) {
                 return FormatKind.IMAGE_QR_SUPPORTED;
             }
         }
