@@ -26,6 +26,7 @@ Handles multipart document uploads, file validation, local storage management, d
 
 - DDL drafts: `src/main/resources/db/schema/document_types.sql` and `src/main/resources/db/schema/documents.sql`
 - Upload API specification: [document-upload-api.md](../../../../../../../../docs/m2/document-upload-api.md)
+- Supported file types & size limits: [supported-file-types.md](../../../../../../../../docs/m2/supported-file-types.md)
 - Extraction handoff: [extraction/README.md](../extraction/README.md)
 
 ## Principles

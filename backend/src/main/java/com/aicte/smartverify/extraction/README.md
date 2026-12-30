@@ -23,6 +23,10 @@ Extracts raw text, readability signals, and structured fields from uploaded PDF 
 - Schema draft: `src/main/resources/db/schema/extracted_data.sql`
 - PDFBox integration notes: [pdfbox-notes.md](../../../../../../../../docs/m2/pdfbox-notes.md)
 - Tesseract OCR setup guide: [tesseract-setup.md](../../../../../../../../docs/m2/tesseract-setup.md)
+- Supported file types & limits: [supported-file-types.md](../../../../../../../../docs/m2/supported-file-types.md)
+- OCR limitations & fallbacks: [ocr-limitations.md](../../../../../../../../docs/m2/ocr-limitations.md)
+- Day 8 container test evidence: [M2_DAY8_CONTAINER_TEST_EVIDENCE.md](../../../../../../../../docs/m2/M2_DAY8_CONTAINER_TEST_EVIDENCE.md)
+- Day 9 test result summary: [M2_DAY9_TEST_RESULTS.md](../../../../../../../../docs/m2/M2_DAY9_TEST_RESULTS.md)
 
 ## Running OCR locally
 
