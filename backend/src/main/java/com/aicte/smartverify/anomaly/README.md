@@ -37,7 +37,7 @@ New findings start OPEN. A reviewer moves them to IN_REVIEW and then DISMISSED o
 
 See the [Gemini contract](../../../../../../../../docs/m3/gemini.md), [duplicate plan](../../../../../../../../docs/m3/sha256.md) and [test matrix](../../../../../../../../docs/m3/mismatch-tests.md).
 
-## Day 8 demo
+## Local demo with MySQL
 
 The standalone [Compose file](../../../../../../../../compose.m3.yaml) runs the backend on 127.0.0.1:18081 with MySQL 8.4. Use Docker Desktop with Linux containers, PowerShell 7, Java 25 and Maven. Package the backend from the repository root before starting containers.
 
@@ -60,6 +60,25 @@ Pop-Location
 
 Use a fresh frontend process on localhost:5173. Follow the [demo pack walkthrough](../../../../../../../../sample-data/m3/README.md). The synthetic PDFs use embedded text and require no OCR language packs. A local mismatch stays visible if advisory analysis is unavailable. Confidence describes the evidence quality and severity describes review priority. Neither grants approval.
 
-The field comparison service loads existing rule keys for all current version IDs in one query. The 20-document regression case covers 190 candidate pairs. This bounds history queries, not the total number of writes or the quadratic number of field comparisons. Corrected extractions have new rule keys.
+The service loads existing rule keys for all current versions in one query. Comparing 20 documents still requires checking 190 pairs. Correcting an extraction changes its rule key so the service can compare the pair again.
+
+## Day 10 acceptance run
+
+Use a fresh, isolated demo database. These scripts upload synthetic files and expect the original seeded applications. For Compose, set `$env:M3_PORT = '18091'` before startup and use a separate project name. Enable demo seeding as above, leave Gemini disabled and keep the same `DEMO_USER_PASSWORD` in the test shell. The browser test starts its own frontend on port 5191.
+
+Run once in order from the repository root with Node.js 22 and Playwright Chromium installed.
+
+```powershell
+npm.cmd ci --prefix frontend
+npm.cmd ci --prefix frontend/smoke
+node frontend/smoke/m3-demo.cjs
+node frontend/smoke/m3-duplicate.cjs
+node frontend/smoke/m3-view.cjs
+node frontend/smoke/m3-evidence.cjs
+```
+
+The browser saves captures under `frontend/smoke/artifacts/day10`. The advisory capture uses a simulated browser response. The mismatch and duplicate captures use the local API.
+
+## Restart checks
 
 Run `pwsh -File docs/m3/test-restart.ps1` after packaging. It uses a unique temporary Compose project, checks a synthetic failed analysis and an upload marker across database and backend restarts, then removes only that test project and its volumes. For the regular demo, `docker compose -f compose.m3.yaml down` retains named volumes. Recreate the backend after replacing the JAR.
