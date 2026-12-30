@@ -23,7 +23,13 @@ Checks a submitted document against an authorised source (QR code, digital signa
 ## Endpoints used by the screens
 - `POST /api/verification/{documentId}/stored`: check the uploaded file (ownership checked).
 - `GET /api/verification/{documentId}/history`: history tab.
-- `GET /api/verification/manual-review-queue`: review queue (ADMIN, OFFICER).
+- `GET /api/verification/manual-review-queue`: review queue (ADMIN, OFFICER) — uses a single latest-per-document query to avoid N+1 lookups.
+
+## Demo QR Pack & Seeders
+- Synthetic QR fixtures live in `sample-data/m4/` (`valid-qr-aicte.png`, `invalid-qr-untrusted.png`, `invalid-qr-unsafe-scheme.png`, `blurry-qr-sample.png`).
+- Set `APP_SEED_M4_DEFAULTS=true` (or `APP_SEED_DEMO_DATA=true`) to auto-seed default sources from `M4DefaultSourceCatalog` idempotently.
+- ZXing decoding runs in `java.awt.headless=true` mode for Linux/Docker containers (verified by `QrHeadlessLinuxCompatibilityTest`).
 
 ## Limits
 - QR codes are read from PNG and JPG only; PDFs go to manual review.
+- See `docs/m4/limitations.md` for full Day 7 security checks and boundaries.
