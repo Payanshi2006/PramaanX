@@ -32,5 +32,6 @@ Handles multipart document uploads, file validation, local storage management, d
 ## Principles
 
 - Never trust client-supplied filenames or `Content-Type` headers alone; generate safe UUID storage names and verify file signatures.
-- Never expose raw filesystem paths or internal SHA-256 digests in public API responses.
+- Never expose raw filesystem paths in public API responses.
 - Keep timestamp columns in UTC and use `EnumType.STRING` for `DocumentStatus`.
+- Inline `/preview` and `/download` endpoints set `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, and sanitized filenames.
