@@ -57,6 +57,36 @@ class QrReaderServiceTest {
     @Test
     void handlesEmptyAndInvalidBytes() {
         assertThat(service.readFromBytes(new byte[0]).getStatus()).isEqualTo(QrReadStatus.EMPTY_INPUT);
+        assertThat(service.readFromBytes(null).getStatus()).isEqualTo(QrReadStatus.EMPTY_INPUT);
+        assertThat(service.readFromImage(null).getStatus()).isEqualTo(QrReadStatus.EMPTY_INPUT);
         assertThat(service.readFromBytes("bad".getBytes()).getStatus()).isEqualTo(QrReadStatus.DECODE_ERROR);
+    }
+
+    @Test
+    void flagsSolidBlackLowContrastAndTruncatedPngAsUnreadableOrError() {
+        BufferedImage black = new BufferedImage(160, 160, BufferedImage.TYPE_INT_RGB);
+        assertThat(service.readFromImage(black).getStatus()).isEqualTo(QrReadStatus.BLURRY_OR_UNREADABLE);
+
+        BufferedImage lowContrast = new BufferedImage(160, 160, BufferedImage.TYPE_INT_RGB);
+        Color grayA = new Color(120, 120, 120);
+        Color grayB = new Color(124, 124, 124);
+        for (int y = 0; y < 160; y++) {
+            for (int x = 0; x < 160; x++) {
+                lowContrast.setRGB(x, y, (((x / 10) + (y / 10)) % 2 == 0) ? grayA.getRGB() : grayB.getRGB());
+            }
+        }
+        assertThat(service.readFromImage(lowContrast).getStatus()).isEqualTo(QrReadStatus.BLURRY_OR_UNREADABLE);
+
+        BufferedImage softGradient = new BufferedImage(160, 160, BufferedImage.TYPE_INT_RGB);
+        for (int y = 0; y < 160; y++) {
+            for (int x = 0; x < 160; x++) {
+                int v = (x * 255) / 159;
+                softGradient.setRGB(x, y, new Color(v, v, v).getRGB());
+            }
+        }
+        assertThat(service.readFromImage(softGradient).getStatus()).isEqualTo(QrReadStatus.BLURRY_OR_UNREADABLE);
+
+        byte[] truncatedPng = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
+        assertThat(service.readFromBytes(truncatedPng).getStatus()).isEqualTo(QrReadStatus.DECODE_ERROR);
     }
 }
