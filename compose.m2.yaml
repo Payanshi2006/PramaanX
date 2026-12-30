@@ -1,0 +1,17 @@
+# M2 overlay on top of compose.m3.yaml: builds backend with Tesseract OCR
+# and configures persistent upload volume mount + OCR runtime environment.
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      LOCAL_STORAGE_DIR: /data/uploads
+      TESSDATA_PREFIX: ${TESSDATA_PREFIX:-/usr/share/tesseract-ocr/5/tessdata}
+      OCR_LANGUAGE: ${OCR_LANGUAGE:-eng}
+      OCR_DPI: ${OCR_DPI:-300}
+    volumes:
+      - uploads:/data/uploads
+
+volumes:
+  uploads:

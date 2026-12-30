@@ -38,6 +38,9 @@ RUN groupadd --system smartverify \
 
 COPY --from=build --chown=smartverify:smartverify /workspace/target/smartverify-backend-*.jar /app/app.jar
 
+ENV LOCAL_STORAGE_DIR=/data/uploads
+VOLUME ["/data/uploads"]
+
 USER smartverify
 EXPOSE 8080
 
