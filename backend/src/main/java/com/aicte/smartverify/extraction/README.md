@@ -36,9 +36,11 @@ Install Tesseract (see `docs/m2/tesseract-setup.md`) and set `TESSDATA_PREFIX` t
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| POST | `/api/documents/{id}/extract` | Extract and save raw text |
+| POST | `/api/documents/{id}/extract` | Extract (or re-extract) and save text and structured fields |
+| PUT | `/api/documents/{id}/extracted-data` | Apply an audited manual correction while preserving original OCR text |
+| GET | `/api/documents/{id}/processing-status` | Fetch latest extraction status and readability summary |
 | GET | `/api/applications/{id}/documents` | List documents of an application |
-| GET | `/api/documents/{id}/download` | Download the file |
-| GET | `/api/documents/{id}/preview` | Open the file inline |
+| GET | `/api/documents/{id}/download` | Download the stored file as an attachment |
+| GET | `/api/documents/{id}/preview` | Preview the stored file inline (`nosniff`, `no-store`) |
 
-ADMIN and OFFICER can access every document; other users only the ones they uploaded.
+ADMIN and OFFICER can access every document; other users can access only documents belonging to their own institution.
