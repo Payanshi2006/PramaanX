@@ -13,6 +13,10 @@ FROM eclipse-temurin:25-jre AS runtime
 WORKDIR /app
 
 # Install native Tesseract OCR engine and English language pack for Tess4J (M2)
+ENV TESSDATA_PREFIX=/usr/share/tesseract-ocr/5/tessdata \
+    OCR_LANGUAGE=eng \
+    OCR_DPI=300
+
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         ca-certificates \
@@ -22,6 +26,8 @@ RUN apt-get update \
         tesseract-ocr \
         tesseract-ocr-eng \
     && rm -rf /var/lib/apt/lists/* \
+    && test -f "${TESSDATA_PREFIX}/${OCR_LANGUAGE}.traineddata" \
+    && echo "Verified tessdata at ${TESSDATA_PREFIX}/${OCR_LANGUAGE}.traineddata" \
     && tesseract --version \
     && tesseract --list-langs
 
