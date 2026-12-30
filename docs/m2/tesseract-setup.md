@@ -58,3 +58,32 @@ app.ocr.dpi=${OCR_DPI:300}
 - Convert color scans to grayscale and normalize DPI (~300 DPI) before calling `Tesseract.doOCR(...)`.
 - If Tesseract binary/tessdata is unavailable or throws `TesseractException`, mark `extracted_data.extraction_status = 'FAILED'`, set `readable = false`, and log a sanitized error without crashing the application startup.
 - Keep `Tesseract` instances thread-safe (create per-job or use a pooled/synchronized wrapper; `ITesseract` is not thread-safe across concurrent requests).
+
+## 5. Docker / Linux Container Setup (Day 8)
+
+The backend image (`backend/Dockerfile`) installs `tesseract-ocr` and `tesseract-ocr-eng` on `eclipse-temurin:25-jre`, verifies `eng.traineddata` at build time, and configures the following defaults:
+
+```env
+TESSDATA_PREFIX=/usr/share/tesseract-ocr/5/tessdata
+OCR_LANGUAGE=eng
+OCR_DPI=300
+LOCAL_STORAGE_DIR=/data/uploads
+```
+
+`TesseractOcrService` checks the configured `app.ocr.tessdata-path` first and falls back to `/usr/share/tesseract-ocr/5/tessdata` or `/usr/share/tesseract-ocr/4.00/tessdata` on Linux when unset, failing gracefully with `ExtractionException` if `<language>.traineddata` is missing.
+
+### Start with Persistent Upload Volume
+
+Use the `compose.m2.yaml` overlay on top of `compose.m3.yaml` to build the OCR-enabled backend and mount the persistent `uploads` volume at `/data/uploads`:
+
+```bash
+docker compose --env-file .env.docker -f compose.m3.yaml -f compose.m2.yaml up -d --build
+```
+
+### Verify Inside the Container
+
+```bash
+JWT_TOKEN="<jwt>" APPLICATION_ID="1" sh backend/scripts/verify-ocr-container.sh
+```
+
+See [sample-data/m2/README.md](../../sample-data/m2/README.md) for the synthetic demo document pack and [M2_DAY8_CONTAINER_TEST_EVIDENCE.md](M2_DAY8_CONTAINER_TEST_EVIDENCE.md) for checksums and test notes.
