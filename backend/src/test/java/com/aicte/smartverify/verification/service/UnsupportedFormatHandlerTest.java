@@ -23,5 +23,11 @@ class UnsupportedFormatHandlerTest {
         assertThat(handler.classify("x.exe", "application/octet-stream", pdf)).isEqualTo(FormatKind.UNSUPPORTED);
         assertThat(handler.classify("x.sh", "text/x-sh", pdf)).isEqualTo(FormatKind.UNSUPPORTED);
         assertThat(handler.classify("x.zip", "application/zip", pdf)).isEqualTo(FormatKind.UNSUPPORTED);
+        assertThat(handler.classify("x.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", pdf))
+                .isEqualTo(FormatKind.UNSUPPORTED);
+        assertThat(handler.classify("x.bat", "text/plain", pdf)).isEqualTo(FormatKind.UNSUPPORTED);
+        assertThat(handler.classify("x.js", "application/javascript", pdf)).isEqualTo(FormatKind.UNSUPPORTED);
+        assertThat(handler.classify("spoof.pdf", "application/pdf", "not-a-pdf".getBytes(StandardCharsets.UTF_8)))
+                .isEqualTo(FormatKind.UNSUPPORTED);
     }
 }

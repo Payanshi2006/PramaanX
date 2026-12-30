@@ -32,4 +32,22 @@ class SignatureCheckServiceTest {
         assertThat(service.checkSignature(png, "scan.png").getOutcome()).isEqualTo(SignatureOutcome.UNSUPPORTED_FORMAT);
         assertThat(service.checkSignature(new byte[0], "empty.pdf").getOutcome()).isEqualTo(SignatureOutcome.EMPTY_INPUT);
     }
+
+    @Test
+    void handlesUnsupportedExtensionsNullInputAndUnknownSubfilter() {
+        byte[] unknownSig = "%PDF-1.7 << /Type/Sig /ByteRange [0 2 4 6] >>"
+                .getBytes(StandardCharsets.ISO_8859_1);
+        SignatureCheckResult unknownResult = service.checkSignature(unknownSig, "cert.pdf");
+        assertThat(unknownResult.getOutcome()).isEqualTo(SignatureOutcome.SIGNATURE_DETECTED_UNVERIFIED);
+        assertThat(unknownResult.getSubFilter()).isEqualTo("UNKNOWN_SUBFILTER");
+        assertThat(unknownResult.isCryptographicallyVerified()).isFalse();
+
+        byte[] cades = "%PDF-1.7 << /Type /Sig /SubFilter /ETSI.CAdES.detached >>"
+                .getBytes(StandardCharsets.ISO_8859_1);
+        assertThat(service.checkSignature(cades, "cades.pdf").getSubFilter()).isEqualTo("ETSI.CAdES.detached");
+
+        byte[] script = "#!/bin/sh\necho fake".getBytes(StandardCharsets.UTF_8);
+        assertThat(service.checkSignature(script, "fake.sh").getOutcome()).isEqualTo(SignatureOutcome.UNSUPPORTED_FORMAT);
+        assertThat(service.checkSignature(null, "missing.pdf").getOutcome()).isEqualTo(SignatureOutcome.EMPTY_INPUT);
+    }
 }

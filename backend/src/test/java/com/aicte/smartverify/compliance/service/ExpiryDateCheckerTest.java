@@ -81,4 +81,35 @@ class ExpiryDateCheckerTest {
         assertEquals(ComplianceStatus.COMPLIANT, thirtyOneDays.status());
         assertFalse(thirtyOneDays.reason().startsWith("WARNING:"));
     }
+
+    @Test
+    void handlesTodayOneDayNullListAndMismatchedType() {
+        ComplianceRule rule = ComplianceRule.builder()
+                .ruleType(RuleType.EXPIRY_CHECK).requiredDocumentType("NOC").mandatory(true).build();
+
+        RuleOutcome expiresToday = checker.check(rule, List.of(doc(TODAY)));
+        assertEquals(ComplianceStatus.COMPLIANT, expiresToday.status());
+        assertTrue(expiresToday.reason().contains("expires today"));
+
+        RuleOutcome expiresTomorrow = checker.check(rule, List.of(doc(TODAY.plusDays(1))));
+        assertEquals(ComplianceStatus.COMPLIANT, expiresTomorrow.status());
+        assertTrue(expiresTomorrow.reason().contains("1 day remaining"));
+
+        assertEquals(ComplianceStatus.NOT_APPLICABLE, checker.check(rule, null).status());
+        assertEquals(ComplianceStatus.NOT_APPLICABLE,
+                checker.check(rule, List.of(new DocumentSnapshot(2L, "AFFIDAVIT", TODAY.minusDays(5), true))).status());
+    }
+
+    @Test
+    void leapYearExpiryBoundaryIsEvaluatedAccurately() {
+        ExpiryDateChecker leapChecker = new ExpiryDateChecker(
+                Clock.fixed(Instant.parse("2028-02-29T06:00:00Z"), ZoneOffset.UTC));
+        ComplianceRule rule = ComplianceRule.builder()
+                .ruleType(RuleType.EXPIRY_CHECK).requiredDocumentType("NOC").mandatory(true).build();
+
+        assertEquals(ComplianceStatus.COMPLIANT,
+                leapChecker.check(rule, List.of(doc(LocalDate.of(2028, 2, 29)))).status());
+        assertEquals(ComplianceStatus.NON_COMPLIANT,
+                leapChecker.check(rule, List.of(doc(LocalDate.of(2028, 2, 28)))).status());
+    }
 }

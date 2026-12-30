@@ -122,6 +122,16 @@ class ComplianceRuleServiceTest {
     }
 
     @Test
+    void createRejectsDuplicateCodeRegardlessOfCaseOrWhitespace() {
+        when(ruleRepository.existsByRuleCodeIgnoreCase("EOA-DOC-01")).thenReturn(true);
+
+        assertThatThrownBy(() -> service.create(validRequest().ruleCode("  eoa-doc-01  ").build()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("EOA-DOC-01");
+        verify(ruleRepository, never()).save(any());
+    }
+
+    @Test
     void createRejectsInvalidRequestWithoutTouchingTheRepository() {
         assertThatThrownBy(() -> service.create(validRequest().ruleCode("bad").build()))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -232,6 +242,17 @@ class ComplianceRuleServiceTest {
         assertThatThrownBy(() -> service.update(5L, validRequest().ruleCode("EOA-DOC-09").build()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("already exists");
+        verify(ruleRepository, never()).save(any());
+    }
+
+    @Test
+    void updateRejectsLowercaseCollisionWithAnotherRule() {
+        when(ruleRepository.findById(5L)).thenReturn(Optional.of(existingRule(5L, "EOA-DOC-01")));
+        when(ruleRepository.existsByRuleCodeIgnoreCaseAndIdNot("EOA-DOC-09", 5L)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.update(5L, validRequest().ruleCode(" eoa-doc-09 ").build()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("EOA-DOC-09");
         verify(ruleRepository, never()).save(any());
     }
 
