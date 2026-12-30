@@ -104,7 +104,11 @@ export default function CompliancePanel({ applicationId, onEvaluated }) {
     {result.status === 'loading' ? <StatePanel title="Loading compliance results" message="Getting recorded rule outcomes..." loading />
       : result.status === 'error' ? <StatePanel title={missing ? 'Compliance integration pending' : 'Compliance results unavailable'} message={missing ? 'The checklist service is not available yet. No compliance decision has been inferred.' : getResourceError(result.error).message} error onRetry={result.retry} />
         : result.data.length === 0 ? <StatePanel title={statusFilter ? 'No matching checklist items' : 'No evaluations recorded'} message={statusFilter ? 'No compliance results match the selected status filter.' : 'An empty checklist does not establish compliance. Run the review workflow when evaluation becomes available.'} />
-          : <><div className="d-flex flex-wrap gap-3 small mb-3"><span>{result.data.filter((row) => row.status === 'COMPLIANT').length} compliant</span><span>{result.data.filter((row) => row.status === 'NON_COMPLIANT').length} non-compliant</span><span>{result.data.filter((row) => row.status === 'MANUAL_REVIEW_REQUIRED').length} manual review</span></div>
+          : <><div className="d-flex flex-wrap gap-3 small mb-3">
+            {statusFilter
+              ? <span>Showing {result.data.length} filtered {result.data.length === 1 ? 'item' : 'items'}</span>
+              : <><span>{result.data.filter((row) => row.status === 'COMPLIANT').length} compliant</span><span>{result.data.filter((row) => row.status === 'NON_COMPLIANT').length} non-compliant</span><span>{result.data.filter((row) => row.status === 'MANUAL_REVIEW_REQUIRED').length} manual review</span></>}
+          </div>
             <ul className="list-group">{result.data.map((row, index) => {
               const status = reviewStatus(row.status);
               const expiryWarning = isExpiryWarning(row.reason);
