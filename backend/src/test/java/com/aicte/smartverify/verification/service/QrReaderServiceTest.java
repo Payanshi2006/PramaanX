@@ -89,4 +89,22 @@ class QrReaderServiceTest {
         byte[] truncatedPng = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
         assertThat(service.readFromBytes(truncatedPng).getStatus()).isEqualTo(QrReadStatus.DECODE_ERROR);
     }
+
+    @Test
+    void decodesTransparentBackgroundQrPngAfterFlatteningToWhite() throws Exception {
+        BitMatrix matrix = new QRCodeWriter().encode(
+                "https://verify.example.gov.in/transparent", BarcodeFormat.QR_CODE, 240, 240);
+        BufferedImage transparent = new BufferedImage(240, 240, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < 240; y++) {
+            for (int x = 0; x < 240; x++) {
+                transparent.setRGB(x, y, matrix.get(x, y) ? 0xFF000000 : 0x00000000);
+            }
+        }
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(transparent, "PNG", out);
+
+        QrReadResult result = service.readFromBytes(out.toByteArray());
+        assertThat(result.isFound()).isTrue();
+        assertThat(result.getRawContent()).isEqualTo("https://verify.example.gov.in/transparent");
+    }
 }
