@@ -26,6 +26,26 @@ public interface VerificationRecordRepository extends JpaRepository<Verification
     /** Oldest first, so the manual-review queue is worked in order. */
     List<VerificationRecord> findByStatusInOrderByCreatedAtAsc(Collection<VerificationStatus> statuses);
 
+    /**
+     * Latest verification record per document that is still in one of the given statuses,
+     * ordered oldest first to avoid N+1 lookups when building the manual-review queue.
+     */
+    @Query("""
+            select r from VerificationRecord r
+            where r.status in :statuses
+              and r.id = (
+                select max(r2.id) from VerificationRecord r2
+                where r2.documentId = r.documentId
+                  and r2.createdAt = (
+                    select max(r3.createdAt) from VerificationRecord r3
+                    where r3.documentId = r.documentId
+                  )
+              )
+            order by r.createdAt asc
+            """)
+    List<VerificationRecord> findLatestByStatusInOrderByCreatedAtAsc(
+            @Param("statuses") Collection<VerificationStatus> statuses);
+
     long countByApplicationIdAndStatus(Long applicationId, VerificationStatus status);
 
     boolean existsByDocumentIdAndStatus(Long documentId, VerificationStatus status);

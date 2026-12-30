@@ -21,9 +21,13 @@ Evaluates an application against configurable checklist rules.
 - Summary: `GET /api/compliance/{applicationId}/summary` drives the Manual Review Required badge.
 
 ## Setup before a demo
-No rules are seeded. As ADMIN, create them with `POST /api/compliance/rules`
+Enable automatic idempotent seeding with `APP_SEED_M4_DEFAULTS=true`
+(or `APP_SEED_DEMO_DATA=true` with `DEMO_USER_PASSWORD`). `ComplianceRuleSeeder`
+loads the 6 default `EOA` rules from `M4DefaultRuleCatalog` without duplicates.
+You can also create rules manually as ADMIN with `POST /api/compliance/rules`
 (see `docs/m4/compliance-rules-api.md`). `requiredDocumentType` must equal a `document_types.code`.
 
 ## Limits
 - Applications have no category field, so the screen uses `EOA`.
 - A confidently read document with no detected expiry date is treated as having none.
+- See `docs/m4/limitations.md` for full Day 7 security checks and boundaries.

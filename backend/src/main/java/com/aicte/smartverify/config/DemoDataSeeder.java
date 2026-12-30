@@ -12,8 +12,8 @@ import com.aicte.smartverify.auth.entity.User;
 import com.aicte.smartverify.auth.repository.RoleRepository;
 import com.aicte.smartverify.auth.repository.UserRepository;
 import com.aicte.smartverify.compliance.entity.ComplianceRule;
-import com.aicte.smartverify.compliance.entity.RuleType;
 import com.aicte.smartverify.compliance.repository.ComplianceRuleRepository;
+import com.aicte.smartverify.compliance.service.M4DefaultRuleCatalog;
 import com.aicte.smartverify.document.entity.DocumentType;
 import com.aicte.smartverify.document.repository.DocumentTypeRepository;
 import com.aicte.smartverify.institution.entity.Institution;
@@ -22,9 +22,9 @@ import com.aicte.smartverify.institution.repository.InstitutionRepository;
 import com.aicte.smartverify.institution.repository.UserInstitutionRepository;
 import com.aicte.smartverify.notification.entity.Notification;
 import com.aicte.smartverify.notification.repository.NotificationRepository;
-import com.aicte.smartverify.verification.entity.VerificationMethod;
 import com.aicte.smartverify.verification.entity.VerificationSource;
 import com.aicte.smartverify.verification.repository.VerificationSourceRepository;
+import com.aicte.smartverify.verification.service.M4DefaultSourceCatalog;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -243,44 +243,31 @@ public class DemoDataSeeder implements ApplicationRunner {
     }
 
     private void seedComplianceRules() {
-        ensureRule("EOA-DOC-01", "Affiliation letter must be uploaded", "EOA", RuleType.REQUIRED_DOCUMENT, "AFFILIATION_LETTER", true);
-        ensureRule("EOA-DOC-02", "Valid Fire Safety NOC must be uploaded", "EOA", RuleType.REQUIRED_DOCUMENT, "FIRE_NOC", true);
-        ensureRule("EOA-DOC-03", "Land ownership or lease certificate must be uploaded", "EOA", RuleType.REQUIRED_DOCUMENT, "LAND_CERTIFICATE", true);
-        ensureRule("EOA-DOC-04", "Building safety certificate must be uploaded", "EOA", RuleType.REQUIRED_DOCUMENT, "BUILDING_SAFETY", true);
-        ensureRule("EOA-EXP-01", "Fire Safety NOC must not be expired", "EOA", RuleType.EXPIRY_CHECK, "FIRE_NOC", true);
-        ensureRule("EOA-MAN-01", "Manual faculty qualification spot-check", "EOA", RuleType.MANUAL_CHECK, null, false);
-    }
-
-    private void ensureRule(
-            String code, String description, String category, RuleType ruleType, String docType, boolean mandatory
-    ) {
-        if (!complianceRuleRepository.existsByRuleCodeIgnoreCase(code)) {
-            complianceRuleRepository.save(ComplianceRule.builder()
-                    .ruleCode(code)
-                    .description(description)
-                    .applicationCategory(category)
-                    .ruleType(ruleType)
-                    .requiredDocumentType(docType)
-                    .mandatory(mandatory)
-                    .active(true)
-                    .build());
+        for (M4DefaultRuleCatalog.RuleSeed seed : M4DefaultRuleCatalog.EOA_RULES) {
+            if (!complianceRuleRepository.existsByRuleCodeIgnoreCase(seed.ruleCode())) {
+                complianceRuleRepository.save(ComplianceRule.builder()
+                        .ruleCode(seed.ruleCode())
+                        .description(seed.description())
+                        .applicationCategory(seed.applicationCategory())
+                        .ruleType(seed.ruleType())
+                        .requiredDocumentType(seed.requiredDocumentType())
+                        .mandatory(seed.mandatory())
+                        .active(true)
+                        .build());
+            }
         }
     }
 
     private void seedVerificationSources() {
-        ensureSource("AICTE Demo QR Registry", VerificationMethod.QR, "verify.example.gov.in");
-        ensureSource("State Fire Safety Portal", VerificationMethod.PORTAL, "firenoc.example.gov.in");
-        ensureSource("Manual Official Verification", VerificationMethod.MANUAL, null);
-    }
-
-    private void ensureSource(String name, VerificationMethod method, String allowedDomain) {
-        if (!verificationSourceRepository.existsByNameIgnoreCase(name)) {
-            verificationSourceRepository.save(VerificationSource.builder()
-                    .name(name)
-                    .sourceType(method)
-                    .allowedDomain(allowedDomain)
-                    .active(true)
-                    .build());
+        for (M4DefaultSourceCatalog.SourceSeed seed : M4DefaultSourceCatalog.DEFAULT_SOURCES) {
+            if (!verificationSourceRepository.existsByNameIgnoreCase(seed.name())) {
+                verificationSourceRepository.save(VerificationSource.builder()
+                        .name(seed.name())
+                        .sourceType(seed.method())
+                        .allowedDomain(seed.allowedDomain())
+                        .active(true)
+                        .build());
+            }
         }
     }
 
