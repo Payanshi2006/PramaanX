@@ -22,10 +22,4 @@ public class DocumentUploadDto {
 
     @NotBlank(message = "documentTypeCode is required")
     private String documentTypeCode;
-
-    @Positive(message = "institutionId must be positive")
-    private Long institutionId;
-
-    @Positive(message = "uploadedBy must be positive")
-    private Long uploadedBy;
 }

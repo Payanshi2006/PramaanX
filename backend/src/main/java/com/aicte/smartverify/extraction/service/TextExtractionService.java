@@ -20,7 +20,11 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
-/** Routes a stored file to PDFBox, Tesseract or both. */
+/**
+ * Routes a stored document to Apache PDFBox, Tesseract OCR, or a hybrid pipeline
+ * depending on MIME type and per-page text density. Enforces pixel limits before
+ * rendering pages or reading raster images into memory.
+ */
 @Service
 @RequiredArgsConstructor
 public class TextExtractionService {
@@ -35,6 +39,13 @@ public class TextExtractionService {
     @Value("${app.ocr.dpi:300}")
     private int dpi = 300;
 
+    /**
+     * Extracts text and method metadata from the given file according to its validated MIME type.
+     *
+     * @param file path to the stored document
+     * @param mimeType validated MIME type ({@code application/pdf}, {@code image/jpeg}, or {@code image/png})
+     * @return extraction method, normalized text, and page count
+     */
     public ExtractionResult extract(Path file, String mimeType) {
         return switch (mimeType) {
             case "application/pdf" -> extractPdf(file);

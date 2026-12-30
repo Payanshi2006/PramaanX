@@ -52,14 +52,41 @@ public class DocumentFileController {
         if (!Files.isRegularFile(file)) {
             throw new ResourceNotFoundException("Stored file is missing for document " + id);
         }
+        String safeFilename = sanitizeFilename(document.getOriginalFilename(), id);
         String header = disposition
-                .filename(document.getOriginalFilename(), StandardCharsets.UTF_8)
+                .filename(safeFilename, StandardCharsets.UTF_8)
                 .build()
                 .toString();
+        MediaType mediaType = resolveMediaType(document.getMimeType());
         return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(document.getMimeType()))
+                .contentType(mediaType)
                 .header(HttpHeaders.CONTENT_DISPOSITION, header)
+                .header("X-Content-Type-Options", "nosniff")
                 .cacheControl(CacheControl.noStore())
                 .body(new FileSystemResource(file));
+    }
+
+    static String sanitizeFilename(String originalFilename, Long documentId) {
+        if (originalFilename == null || originalFilename.isBlank()) {
+            return "document-" + documentId;
+        }
+        String cleaned = originalFilename
+                .replaceAll("[\\r\\n\\t\\p{Cntrl}]+", " ")
+                .replace("\\", "_")
+                .replace("/", "_")
+                .replace("\"", "_")
+                .trim();
+        return cleaned.isEmpty() ? "document-" + documentId : cleaned;
+    }
+
+    static MediaType resolveMediaType(String mimeType) {
+        if (mimeType == null || mimeType.isBlank()) {
+            return MediaType.APPLICATION_OCTET_STREAM;
+        }
+        try {
+            return MediaType.parseMediaType(mimeType.trim());
+        } catch (IllegalArgumentException ex) {
+            return MediaType.APPLICATION_OCTET_STREAM;
+        }
     }
 }

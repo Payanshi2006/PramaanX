@@ -11,6 +11,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Extracts embedded text from digital PDF files using Apache PDFBox while enforcing
+ * a maximum page-count limit to protect server memory.
+ */
 @Component
 public class PdfBoxTextExtractor {
 
