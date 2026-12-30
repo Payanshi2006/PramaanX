@@ -61,4 +61,30 @@ class SafeUrlAllowlistCheckerTest {
         assertThat(checker.check("https://aicte-india.org.evil.com/fake").isAllowed()).isFalse();
         assertThat(checker.check("https://verify.aicte-india.org/noc").isAllowed()).isFalse();
     }
+
+    @Test
+    void blocksMalformedEmptyIpv6LocalAndDangerousSchemes() {
+        assertThat(checker.check(null).isAllowed()).isFalse();
+        assertThat(checker.check("   ").isAllowed()).isFalse();
+        assertThat(checker.check("not a url with spaces").isAllowed()).isFalse();
+        assertThat(checker.check("ftp://verify.aicte-india.org/file").isAllowed()).isFalse();
+        assertThat(checker.check("javascript:alert(1)").isAllowed()).isFalse();
+        assertThat(checker.check("data:text/html,<script>alert(1)</script>").isAllowed()).isFalse();
+        assertThat(checker.check("file:///etc/passwd").isAllowed()).isFalse();
+        assertThat(checker.check("https://[::1]/noc").isAllowed()).isFalse();
+        assertThat(checker.check("https://router.local/noc").isAllowed()).isFalse();
+        assertThat(checker.check("https://10.0.0.1/noc").isAllowed()).isFalse();
+        assertThat(checker.check("https://192.168.1.5:443/noc").isAllowed()).isFalse();
+        assertThat(checker.check("https:///missing-host").isAllowed()).isFalse();
+        verifyNoInteractions(sourceRepository);
+    }
+
+    @Test
+    void allowsExplicitPort443AndNormalizesTrailingSingleDot() {
+        when(sourceRepository.findFirstByAllowedDomainIgnoreCaseAndActiveTrue("verify.aicte-india.org"))
+                .thenReturn(Optional.of(source("verify.aicte-india.org", true)));
+
+        assertThat(checker.check("https://verify.aicte-india.org:443/noc/9").isAllowed()).isTrue();
+        assertThat(checker.check("https://verify.aicte-india.org./noc/9").isAllowed()).isTrue();
+    }
 }
