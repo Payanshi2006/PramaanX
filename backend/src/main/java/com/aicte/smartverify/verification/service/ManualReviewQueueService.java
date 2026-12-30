@@ -29,11 +29,7 @@ public class ManualReviewQueueService {
     @Transactional(readOnly = true)
     public List<ManualReviewItem> getQueue() {
         List<ManualReviewItem> queue = new ArrayList<>();
-        records.findByStatusInOrderByCreatedAtAsc(WAITING).stream()
-                // Keep only the latest attempt of each document.
-                .filter(r -> records.findFirstByDocumentIdOrderByCreatedAtDesc(r.getDocumentId())
-                        .map(latest -> latest.getId().equals(r.getId()))
-                        .orElse(false))
+        records.findLatestByStatusInOrderByCreatedAtAsc(WAITING)
                 .forEach(r -> queue.add(new ManualReviewItem("VERIFICATION", r.getApplicationId(),
                         r.getDocumentId(), r.getResponseSummary(), r.getCreatedAt())));
         results.findWithRuleByStatus(ComplianceStatus.MANUAL_REVIEW_REQUIRED)
