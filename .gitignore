@@ -12,6 +12,8 @@ build/
 
 # Local file uploads
 uploads/
+uploads-test/
+*.ocr.tmp
 
 # IDE & editor files
 .idea/
