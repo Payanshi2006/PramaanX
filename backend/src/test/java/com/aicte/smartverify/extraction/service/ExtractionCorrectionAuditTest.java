@@ -40,7 +40,7 @@ class ExtractionCorrectionAuditTest {
         TextExtractionService textExtractionService = mock(TextExtractionService.class);
         ScannedPdfDetector scanDetector = mock(ScannedPdfDetector.class);
         FieldParserService fieldParserService = mock(FieldParserService.class);
-        ConfidenceScoreCalculator confidenceScoreCalculator = new ConfidenceScoreCalculator();
+        ConfidenceScoreCalculator confidenceScoreCalculator = new ConfidenceScoreCalculator(new DateParserUtil());
         UnreadableScanFlagger unreadableScanFlagger = new UnreadableScanFlagger();
         DocumentAccessGuard accessGuard = mock(DocumentAccessGuard.class);
         AuditService auditService = mock(AuditService.class);
