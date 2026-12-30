@@ -1,6 +1,6 @@
 # Document Upload & Extraction API Specification (Owner: M2)
 
-> **Status:** Day 1 planned contract. Follows the shared `ApiResponse<T>` envelope and JWT rules in [api-contract.md](../api-contract.md).
+> **Status:** Final Day 10 reference contract. Follows the shared `ApiResponse<T>` envelope and JWT rules in [api-contract.md](../api-contract.md).
 
 ## Authentication & Authorization
 
@@ -82,30 +82,36 @@
 
 ---
 
-### 4. Trigger / Fetch Extraction Result
-- **Method & Path:** `GET /api/documents/{id}/extraction`
+### 4. Trigger Extraction / Fetch Result
+- **Method & Path:** `POST /api/documents/{id}/extract` (trigger extraction or re-extract)
 - **Response (`200 OK`):**
   ```json
   {
     "success": true,
-    "message": "Success",
+    "message": "Extraction completed",
     "data": {
       "documentId": 101,
       "extractionMethod": "PDFBOX",
       "extractionStatus": "COMPLETED",
-      "pageCount": 2,
+      "pageCount": 1,
       "readable": true,
-      "confidenceScore": 98.50,
-      "structuredFields": {
-        "registrationId": "AICTE-2026-0012",
-        "issueDate": "2026-01-15",
-        "expiryDate": "2027-01-14"
-      },
-      "extractedAt": "2026-12-21T10:15:35Z"
+      "confidenceScore": 0.95,
+      "institutionName": "Apex Institute of Technology",
+      "certificateNumber": "NOC/2026/FIRE-0012",
+      "issueDate": "2026-01-15",
+      "expiryDate": "2028-01-14",
+      "address": "Plot 14, Knowledge Park III, Greater Noida, Uttar Pradesh 201310",
+      "lowConfidence": false,
+      "manuallyEdited": false,
+      "extractedAt": "2026-12-30T10:15:35Z"
     },
-    "timestamp": "2026-12-21T10:15:35Z"
+    "timestamp": "2026-12-30T10:15:35Z"
   }
   ```
+
+### 5. Preview / Download Stored File
+- **Methods & Paths:** `GET /api/documents/{id}/preview` (inline) and `GET /api/documents/{id}/download` (attachment)
+- **Security Headers:** `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, sanitized `Content-Disposition` filename.
 
 ## Error Codes Summary
 
