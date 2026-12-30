@@ -72,4 +72,22 @@ class ComplianceEvaluationEdgeCasesTest {
         assertEquals(ComplianceStatus.COMPLIANT, result.get(rule).status());
         assertTrue(result.get(rule).reason().contains("not yet run"));
     }
+
+    @Test
+    void multiDocumentExpiryCheckPreservesWarningWithoutDuplicateSuffix() {
+        ComplianceRule rule = ComplianceRule.builder()
+                .id(2L).ruleCode("EOA-EXP-01").ruleType(RuleType.EXPIRY_CHECK)
+                .requiredDocumentType("FIRE_NOC").mandatory(true).build();
+        when(rules.findActiveRules("EOA")).thenReturn(List.of(rule));
+        when(records.findByApplicationIdOrderByCreatedAtDesc(1L)).thenReturn(List.of());
+
+        DocumentSnapshot soon = new DocumentSnapshot(11L, "FIRE_NOC", LocalDate.now().plusDays(10), true);
+        DocumentSnapshot later = new DocumentSnapshot(12L, "FIRE_NOC", LocalDate.now().plusYears(1), true);
+
+        RuleOutcome outcome = evaluation.evaluate(1L, "EOA", List.of(soon, later)).get(rule);
+        assertEquals(ComplianceStatus.COMPLIANT, outcome.status());
+        assertEquals(11L, outcome.documentId());
+        assertTrue(outcome.reason().startsWith("WARNING:"));
+        assertEquals(1, outcome.reason().split("source verification not yet run", -1).length - 1);
+    }
 }

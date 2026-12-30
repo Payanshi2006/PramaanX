@@ -52,7 +52,7 @@ public class SafeUrlAllowlistChecker {
             return UrlCheckResult.block(trimmed, null, "QR URL has no valid hostname");
         }
 
-        String host = rawHost.trim().toLowerCase(Locale.ROOT).replaceAll("\\.$", "");
+        String host = rawHost.trim().toLowerCase(Locale.ROOT).replaceAll("\\.+$", "");
         if ("localhost".equals(host) || host.endsWith(".local") || host.contains(":") || IPV4.matcher(host).matches()) {
             return UrlCheckResult.block(trimmed, host, "Localhost or IP-literal URLs are blocked");
         }

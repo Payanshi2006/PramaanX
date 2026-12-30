@@ -7,10 +7,19 @@ import org.springframework.stereotype.Component;
 import java.util.Collections;
 import java.util.List;
 
-/** Score = compliant rules as a percentage of applicable rules. It is advisory only. */
+/**
+ * Computes an advisory compliance score as the percentage of applicable rules that are
+ * {@link ComplianceStatus#COMPLIANT} ({@code NOT_APPLICABLE} rules are excluded from the denominator).
+ */
 @Component
 public class SummaryScoreCalculator {
 
+    /**
+     * Summarizes a list of rule statuses into counts, percentage score, and overall status.
+     *
+     * @param statuses individual rule outcomes for an application
+     * @return advisory summary; returns score {@code 0} and {@code PENDING} when empty
+     */
     public ComplianceSummary calculate(List<ComplianceStatus> statuses) {
         int total = statuses.size();
         int compliant = count(statuses, ComplianceStatus.COMPLIANT);

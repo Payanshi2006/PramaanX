@@ -17,6 +17,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import javax.imageio.ImageIO;
+import java.awt.Color;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -52,8 +54,9 @@ public class QrReaderService {
         if (image == null) {
             return QrReadResult.of(QrReadStatus.EMPTY_INPUT, 0.0, "No image supplied");
         }
-        double sharpness = qualityHelper.estimateSharpness(image);
-        if (qualityHelper.isTooSmall(image)) {
+        BufferedImage normalized = flattenAlphaToWhite(image);
+        double sharpness = qualityHelper.estimateSharpness(normalized);
+        if (qualityHelper.isTooSmall(normalized)) {
             return QrReadResult.of(QrReadStatus.BLURRY_OR_UNREADABLE, sharpness,
                     "QR image resolution is too low for decoding");
         }
@@ -65,20 +68,38 @@ public class QrReaderService {
         hints.put(DecodeHintType.CHARACTER_SET, "UTF-8");
         reader.setHints(hints);
 
-        LuminanceSource source = new BufferedImageLuminanceSource(image);
+        LuminanceSource source = new BufferedImageLuminanceSource(normalized);
         Result decoded = decode(reader, new BinaryBitmap(new HybridBinarizer(source)));
         if (decoded == null) {
             decoded = decode(reader, new BinaryBitmap(new GlobalHistogramBinarizer(source)));
         }
-        if (decoded != null && decoded.getText() != null && !decoded.getText().isBlank()) {
+        if (decoded != null) {
+            if (decoded.getText() == null || decoded.getText().isBlank()) {
+                return QrReadResult.of(QrReadStatus.BLURRY_OR_UNREADABLE, sharpness,
+                        "QR code decoded with empty content");
+            }
             return QrReadResult.found(decoded.getText().trim(), decoded.getBarcodeFormat().name(), sharpness);
         }
 
-        String qualityIssue = qualityHelper.diagnoseUnreadableReason(image, sharpness);
+        String qualityIssue = qualityHelper.diagnoseUnreadableReason(normalized, sharpness);
         if (qualityIssue != null) {
             return QrReadResult.of(QrReadStatus.BLURRY_OR_UNREADABLE, sharpness, qualityIssue);
         }
         return QrReadResult.of(QrReadStatus.MISSING_QR, sharpness, "No QR code found in image");
+    }
+
+    /** Paints images with transparency onto a white RGB background so dark QR modules stay readable. */
+    private BufferedImage flattenAlphaToWhite(BufferedImage image) {
+        if (!image.getColorModel().hasAlpha()) {
+            return image;
+        }
+        BufferedImage flattened = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = flattened.createGraphics();
+        g.setColor(Color.WHITE);
+        g.fillRect(0, 0, image.getWidth(), image.getHeight());
+        g.drawImage(image, 0, 0, null);
+        g.dispose();
+        return flattened;
     }
 
     private Result decode(MultiFormatReader reader, BinaryBitmap bitmap) {

@@ -31,5 +31,11 @@ Checks a submitted document against an authorised source (QR code, digital signa
 - ZXing decoding runs in `java.awt.headless=true` mode for Linux/Docker containers (verified by `QrHeadlessLinuxCompatibilityTest`).
 
 ## Limits
-- QR codes are read from PNG and JPG only; PDFs go to manual review.
-- See `docs/m4/limitations.md` for full Day 7 security checks and boundaries.
+- QR codes are read from PNG and JPG only (transparent PNGs flattened onto white); PDFs go to manual review.
+
+## Documentation Index
+- `docs/m4/verification-registry.md`: source registry endpoints, domain rules, and manual-review policies.
+- `docs/m4/supported-qr-types.md`: supported image formats and QR content safety rules.
+- `docs/m4/verification-api.md`: document verification endpoints.
+- `docs/m4/limitations.md`: Day 7 security checks and known boundaries.
+- `docs/m4/day9-test-results.md`: Day 9 full test result summary.

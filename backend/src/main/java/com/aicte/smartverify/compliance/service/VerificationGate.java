@@ -5,12 +5,22 @@ import com.aicte.smartverify.verification.entity.VerificationRecord;
 import org.springframework.stereotype.Component;
 
 /**
- * Adjusts a passing outcome using the latest verification of its document.
- * An unsupported, unavailable or unconfirmed source is never treated as a pass.
+ * Adjusts a passing compliance outcome using the latest verification record of its document.
+ *
+ * <p>Enforces the safety guarantee that an unsupported, deactivated, pending, inconclusive,
+ * or unavailable verification source is never treated as {@link ComplianceStatus#COMPLIANT}.
  */
 @Component
 public class VerificationGate {
 
+    /**
+     * Applies the verification gate to a preliminary rule outcome.
+     *
+     * @param outcome    outcome produced by the underlying document or expiry rule
+     * @param documentId identifier of the evidence document being checked
+     * @param latest     most recent verification record for that document, or {@code null}
+     * @return original outcome if verified or already non-compliant; otherwise downgraded status
+     */
     public RuleOutcome apply(RuleOutcome outcome, Long documentId, VerificationRecord latest) {
         if (outcome.status() != ComplianceStatus.COMPLIANT) {
             return outcome;

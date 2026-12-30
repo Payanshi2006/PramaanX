@@ -86,5 +86,6 @@ class SafeUrlAllowlistCheckerTest {
 
         assertThat(checker.check("https://verify.aicte-india.org:443/noc/9").isAllowed()).isTrue();
         assertThat(checker.check("https://verify.aicte-india.org./noc/9").isAllowed()).isTrue();
+        assertThat(checker.check("https://verify.aicte-india.org.../noc/9").isAllowed()).isFalse();
     }
 }

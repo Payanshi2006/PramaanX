@@ -30,4 +30,10 @@ You can also create rules manually as ADMIN with `POST /api/compliance/rules`
 ## Limits
 - Applications have no category field, so the screen uses `EOA`.
 - A confidently read document with no detected expiry date is treated as having none.
-- See `docs/m4/limitations.md` for full Day 7 security checks and boundaries.
+
+## Documentation Index
+- `docs/m4/rule-catalog.md`: seeded EOA rules, evaluation logic, and override policy.
+- `docs/m4/compliance-rules-api.md`: rule CRUD endpoints.
+- `docs/m4/compliance-evaluation-api.md`: checklist evaluation & override endpoints.
+- `docs/m4/limitations.md`: Day 7 security checks and known boundaries.
+- `docs/m4/day9-test-results.md`: Day 9 full test result summary.

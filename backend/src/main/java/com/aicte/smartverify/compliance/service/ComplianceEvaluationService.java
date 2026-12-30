@@ -69,10 +69,28 @@ public class ComplianceEvaluationService {
             return verificationGate.apply(outcome, outcome.documentId(), latest.get(outcome.documentId()));
         }
         RuleOutcome outcome = expiryDateChecker.check(rule, documents);
+        if (outcome.status() != ComplianceStatus.COMPLIANT) {
+            return outcome;
+        }
+        String baseReason = outcome.reason();
+        boolean anyUnverified = false;
         for (DocumentSnapshot d : documents) {
-            if (outcome.status() == ComplianceStatus.COMPLIANT && d.isOfType(rule.getRequiredDocumentType())) {
-                outcome = verificationGate.apply(outcome, d.documentId(), latest.get(d.documentId()));
+            if (d == null || !d.isOfType(rule.getRequiredDocumentType())) {
+                continue;
             }
+            VerificationRecord record = latest.get(d.documentId());
+            if (record == null) {
+                anyUnverified = true;
+                continue;
+            }
+            RuleOutcome gated = verificationGate.apply(outcome, d.documentId(), record);
+            if (gated.status() != ComplianceStatus.COMPLIANT) {
+                return gated;
+            }
+        }
+        if (anyUnverified) {
+            return new RuleOutcome(ComplianceStatus.COMPLIANT,
+                    baseReason + " (source verification not yet run)", outcome.documentId());
         }
         return outcome;
     }

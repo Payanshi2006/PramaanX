@@ -13,7 +13,13 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
-/** EXPIRY_CHECK rule. A document is still valid on its expiry date (Indian time). */
+/**
+ * Evaluates {@code EXPIRY_CHECK} compliance rules using {@code Asia/Kolkata} calendar dates.
+ *
+ * <p>A document remains valid through its expiry date inclusive. Documents expiring within
+ * {@link #DEFAULT_WARNING_DAYS} days remain {@link ComplianceStatus#COMPLIANT} with a
+ * {@code WARNING:} reason so reviewers see upcoming renewals early.
+ */
 @Component
 public class ExpiryDateChecker {
 
