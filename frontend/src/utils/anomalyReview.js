@@ -34,7 +34,12 @@ export function analysisMessage({ pairsChecked, newFindings, skipped, aiFailures
 export function comparisonValues(row) {
   if (row.type === 'EXACT_DUPLICATE') return [];
   let evidence;
-  try { evidence = JSON.parse(row.evidence); } catch { return []; }
+  try {
+    evidence = row.evidence;
+    // H2 can wrap the stored JSON string in an additional JSON string.
+    if (typeof evidence === 'string') evidence = JSON.parse(evidence);
+    if (typeof evidence === 'string') evidence = JSON.parse(evidence);
+  } catch { return []; }
   if (!evidence?.leftVersionId || !evidence.rightVersionId) return [];
   return ['left', 'right'].map(side => {
     const doc = row.documents?.find(item => item.versionId === evidence[side + 'VersionId']);
