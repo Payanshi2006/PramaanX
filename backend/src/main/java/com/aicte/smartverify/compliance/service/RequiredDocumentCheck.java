@@ -7,10 +7,24 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/** REQUIRED_DOCUMENT rule: is a document of the named type present? */
+/**
+ * Evaluates {@code REQUIRED_DOCUMENT} compliance rules by checking whether at least one
+ * uploaded document matches the rule's {@code requiredDocumentType} (case-insensitive,
+ * whitespace normalized to underscores).
+ *
+ * <p>Missing mandatory documents return {@link ComplianceStatus#NON_COMPLIANT}; missing
+ * optional documents return {@link ComplianceStatus#NOT_APPLICABLE}.
+ */
 @Component
 public class RequiredDocumentCheck {
 
+    /**
+     * Checks whether the required document type is present in the supplied snapshots.
+     *
+     * @param rule      compliance rule defining the expected document type and mandatory flag
+     * @param documents uploaded document snapshots for the application
+     * @return advisory outcome with the matching document ID when present
+     */
     public RuleOutcome check(ComplianceRule rule, List<DocumentSnapshot> documents) {
         String type = rule.getRequiredDocumentType();
         return documents.stream()
