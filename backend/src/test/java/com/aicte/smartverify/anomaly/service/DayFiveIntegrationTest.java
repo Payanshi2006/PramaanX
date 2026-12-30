@@ -48,8 +48,10 @@ class DayFiveIntegrationTest {
     }
 
     @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
-    void officerAnalysisCombinesCurrentExtractionsAndValidatedAdvisoryOnce(boolean offline) throws Exception {
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"disabled", "disconnected", "available"})
+    void officerAnalysisCombinesCurrentExtractionsAndValidatedAdvisoryOnce(String mode) throws Exception {
+        boolean disabled = mode.equals("disabled");
+        boolean offline = !mode.equals("available");
         var documents = mock(DocumentRepository.class);
         var pairs = mock(DocumentComparisonRepository.class);
         var anomalies = mock(AnomalyRepository.class);
@@ -83,7 +85,10 @@ class DayFiveIntegrationTest {
         when(client.generate(any(), anyString())).thenReturn("\uFEFF" + response);
         var audit = mock(FindingAudit.class);
         var local = new CrossDocumentService(audit, em, documents, versions, extractions, pairs, anomalies);
-        var comparison = new GeminiComparison(new GeminiClientConfig(offline ? "" : "test", "model"), client);
+        if (mode.equals("disconnected")) {
+            when(client.generate(any(), anyString())).thenThrow(new java.io.IOException("Network unavailable"));
+        }
+        var comparison = new GeminiComparison(new GeminiClientConfig(disabled ? "" : "test", "model"), client);
         var attempts = new GeminiAnalysisService(comparison, mock(AiAnalysisRepository.class));
         var service = new ApplicationAnalysis(audit, local, pairs, comparison, attempts,
                 new TransactionTemplate(mock(PlatformTransactionManager.class)), em);
@@ -95,7 +100,8 @@ class DayFiveIntegrationTest {
                 .andExpect(jsonPath("$.data.aiFailures").value(offline ? 1 : 0));
         assertEquals(0, service.analyze(7).newFindings());
         if (offline) {
-            verifyNoInteractions(client);
+            if (disabled) verifyNoInteractions(client);
+            else verify(client, times(2)).generate(any(), anyString());
             verify(anomalies).saveAll(any());
             verify(audit).generated(eq(7L), argThat(row -> "MISMATCH".equals(row.getAnomalyType())));
             verify(em, never()).persist(any(Anomaly.class));
