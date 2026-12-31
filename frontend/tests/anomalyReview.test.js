@@ -22,6 +22,9 @@ test('values follow evidence IDs even when document order is reversed', () => {
   const row = { documents: [{ versionId: 2 }, { versionId: 1 }],
     evidence: JSON.stringify({ leftVersionId: 1, rightVersionId: 2, left: '***12', right: 'private' }) };
   const [expected, found] = comparisonValues(row);
+  for (const evidence of [JSON.parse(row.evidence), JSON.stringify(row.evidence)]) {
+    assert.deepEqual(comparisonValues({ ...row, evidence }), [expected, found]);
+  }
   assert.deepEqual([expected.label, found.label], ['Document A', 'Document B']);
   assert.deepEqual(comparisonValues({ ...row, advisory: true }).map(item => item.label),
     ['Reference document', 'Document under review']);
